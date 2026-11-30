@@ -1,4 +1,4 @@
-use aoc::{problem::*, utils::*, *};
+use aoc::{problem::*, *};
 use nom::{
     IResult, Parser,
     branch::alt,
@@ -94,8 +94,31 @@ fn event(input: &str) -> IResult<&str, Event> {
     Ok((input, Event { time, _type }))
 }
 
+struct SleepHistogram([u64; 60]);
+
+impl SleepHistogram {
+    fn new() -> Self {
+        Self([0; 60])
+    }
+
+    fn add_period(&mut self, start: TimeStamp, end: TimeStamp) {
+        for m in start.minute..end.minute {
+            self.0[m as usize] += 1;
+        }
+    }
+
+    fn total(&self) -> u64 {
+        self.0.iter().sum()
+    }
+
+    fn sleepiest_minute(&self) -> (u64, u64) {
+        let (minute, &times) = self.0.iter().enumerate().max_by_key(|&(_, t)| t).unwrap();
+        (minute as u64, times)
+    }
+}
+
 struct Problem {
-    events: BTreeSet<Event>,
+    histogram: HashMap<u64, SleepHistogram>,
 }
 
 impl AoCProblem for Problem {
@@ -108,30 +131,51 @@ impl AoCProblem for Problem {
     fn parse(input: &str) -> Result<Self> {
         let (_, events) = separated_list1(line_ending, event).parse(input).unwrap();
 
-        Ok(Self {
-            events: events.into_iter().collect(),
-        })
-    }
+        let events: BTreeSet<Event> = events.into_iter().collect();
 
-    fn part1(&self) -> Result<u64> {
-        let mut asleep: HashMap<u64, u64> = HashMap::new();
+        let mut histogram = HashMap::new();
 
         let mut guard: Option<u64> = None;
         let mut start: Option<TimeStamp> = None;
-        for event in self.events.iter() {
+        for event in events.iter() {
             match event._type {
                 EventType::Begin(id) => guard = Some(id),
                 EventType::Sleep => start = Some(event.time),
                 EventType::Wake => {
-                    let a = asleep.entry(guard.unwrap()).or_default();
-                    *a += (event.time - start.unwrap()) as u64;
+                    let guard = guard.ok_or(AoCError::BadInput)?;
+                    let start = start.ok_or(AoCError::BadInput)?;
+                    let end = event.time;
+                    histogram
+                        .entry(guard)
+                        .or_insert_with(SleepHistogram::new)
+                        .add_period(start, end);
                 }
             }
         }
 
-        dbg!(&asleep);
+        Ok(Self { histogram })
+    }
 
-        Err(AoCError::Unsolved)
+    fn part1(&self) -> Result<u64> {
+        let (guard, histogram) = self
+            .histogram
+            .iter()
+            .max_by_key(|(_, h)| h.total())
+            .unwrap();
+        let (minute, _) = histogram.sleepiest_minute();
+
+        Ok(*guard * minute)
+    }
+
+    fn part2(&self) -> Result<Self::Solution2> {
+        let (guard, (minute, _)) = self
+            .histogram
+            .iter()
+            .map(|(g, h)| (g, h.sleepiest_minute()))
+            .max_by_key(|(_, (_, times))| *times)
+            .unwrap();
+
+        Ok(guard * minute)
     }
 }
 
@@ -165,6 +209,7 @@ mod tests {
 
         let problem = Problem::parse(input)?;
         assert_eq!(problem.part1()?, 240);
+        assert_eq!(problem.part2()?, 4455);
 
         Ok(())
     }
