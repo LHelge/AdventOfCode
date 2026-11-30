@@ -70,8 +70,8 @@ fn solve_task(input: &str, old_galaxy_factor: usize) -> (usize, usize) {
     }
 
     // Calculate distance between all galaxies
-    let task1 = galaxies.pairs().map(|(a, b)| a.distance_to(&b)).sum();
-    let task2 = older_galaxies.pairs().map(|(a, b)| a.distance_to(&b)).sum();
+    let task1 = galaxies.pairs().map(|(a, b)| a.distance_to(b)).sum();
+    let task2 = older_galaxies.pairs().map(|(a, b)| a.distance_to(b)).sum();
 
     (task1, task2)
 }
