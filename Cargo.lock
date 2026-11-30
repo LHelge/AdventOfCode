@@ -169,6 +169,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "aoc2026"
+version = "0.1.0"
+dependencies = [
+ "aoc",
+]
+
+[[package]]
 name = "askama"
 version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
