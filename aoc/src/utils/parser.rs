@@ -1,30 +1,47 @@
 use crate::error::*;
 use std::str::FromStr;
 
-pub trait Parser<T> {
-    fn parse_delimited(&self, delimiter: char) -> Result<Vec<T>>;
-    fn parse_whitespace_delimited(&self) -> Result<Vec<T>>;
-    fn parse_lines(&self) -> Result<Vec<T>>;
+pub trait Parser {
+    fn parse_delimited<T>(&self, delimiter: char) -> Result<Vec<T>>
+    where
+        T: FromStr,
+        T::Err: Into<AoCError>;
+    fn parse_whitespace_delimited<T>(&self) -> Result<Vec<T>>
+    where
+        T: FromStr,
+        T::Err: Into<AoCError>;
+    fn parse_lines<T>(&self) -> Result<Vec<T>>
+    where
+        T: FromStr,
+        T::Err: Into<AoCError>;
 }
 
-impl<T, E> Parser<T> for &str
-where
-    T: FromStr<Err = E>,
-    E: Into<AoCError>,
-{
-    fn parse_delimited(&self, delimiter: char) -> Result<Vec<T>> {
+impl Parser for str {
+    fn parse_delimited<T>(&self, delimiter: char) -> Result<Vec<T>>
+    where
+        T: FromStr,
+        T::Err: Into<AoCError>,
+    {
         self.split(delimiter)
             .map(|s| s.parse().map_err(Into::into))
             .collect()
     }
 
-    fn parse_whitespace_delimited(&self) -> Result<Vec<T>> {
+    fn parse_whitespace_delimited<T>(&self) -> Result<Vec<T>>
+    where
+        T: FromStr,
+        T::Err: Into<AoCError>,
+    {
         self.split_whitespace()
             .map(|s| s.parse().map_err(Into::into))
             .collect()
     }
 
-    fn parse_lines(&self) -> Result<Vec<T>> {
+    fn parse_lines<T>(&self) -> Result<Vec<T>>
+    where
+        T: FromStr,
+        T::Err: Into<AoCError>,
+    {
         self.lines()
             .map(|s| s.parse().map_err(Into::into))
             .collect()
