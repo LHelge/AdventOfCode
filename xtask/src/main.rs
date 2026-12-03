@@ -67,6 +67,7 @@ fn test_day(workspace_root: &Path, year: u16, day: u8) -> Result<()> {
     Ok(())
 }
 
+#[allow(unused)]
 #[derive(Template)]
 #[template(path = "day_template.rs", escape = "none")]
 struct DayTemplate {

@@ -1,5 +1,6 @@
 {
     "github.copilot.enable": {
         "*": false
-    }
+    },
+    "rust-analyzer.check.command": "clippy"
 }
