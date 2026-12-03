@@ -1,3 +1,5 @@
+use std::ops::Sub;
+
 use aoc::{problem::*, utils::*, *};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,8 +20,30 @@ impl TryFrom<char> for Spot {
     }
 }
 
+struct Square([Position; 4]);
+
+impl Square {
+    fn new(top_left: Position, size: isize, rotation: isize) -> Self {
+        Self([
+            top_left,
+            top_left + Distance::new(size - rotation, rotation),
+            top_left + Distance::new(-rotation, size - rotation),
+            top_left + Distance::new(size - 2 * rotation, size),
+        ])
+    }
+}
+
 struct Problem {
     forest: Vec2d<Spot>,
+}
+
+impl Problem {
+    fn has_tree_corners(&self, square: &Square) -> bool {
+        square
+            .0
+            .iter()
+            .all(|&pos| matches!(self.forest.get(pos), Some(Spot::Tree)))
+    }
 }
 
 impl AoCProblem for Problem {
@@ -40,31 +64,16 @@ impl AoCProblem for Problem {
 
         for (tl, &spot) in self.forest.iter() {
             if spot == Spot::Tree {
-                let mut size = 1;
+                let max_size = self
+                    .forest
+                    .width()
+                    .sub(tl.x)
+                    .min(self.forest.height().sub(tl.y)) as isize;
 
-                let mut br = Distance::new(size, size);
-                while self.forest.size().contains(tl + br) {
-                    let tr = Distance::new(0, size);
-                    let bl = Distance::new(size, 0);
-                    br = Distance::new(size, size);
-
-                    match (
-                        self.forest.get(tl),
-                        self.forest.get(tl + tr),
-                        self.forest.get(tl + bl),
-                        self.forest.get(tl + br),
-                    ) {
-                        (_, _, _, None) => break,
-                        (
-                            Some(Spot::Tree),
-                            Some(Spot::Tree),
-                            Some(Spot::Tree),
-                            Some(Spot::Tree),
-                        ) => squares += 1,
-                        _ => (),
+                for size in 1..max_size {
+                    if self.has_tree_corners(&Square::new(tl, size, 0)) {
+                        squares += 1;
                     }
-
-                    size += 1;
                 }
             }
         }
@@ -77,41 +86,18 @@ impl AoCProblem for Problem {
 
         for (tl, &spot) in self.forest.iter() {
             if spot == Spot::Tree {
-                let mut size = 1;
+                let max_size = self
+                    .forest
+                    .width()
+                    .sub(tl.x)
+                    .max(self.forest.height().sub(tl.y)) as isize;
 
-                while self.forest.size().contains(tl + Distance::new(size, size)) {
-                    let mut tl = tl;
-                    let mut tr = tl + Distance::new(0, size);
-                    let mut bl = tl + Distance::new(size, 0);
-                    let mut br = tl + Distance::new(size, size);
-
-                    for _ in 0..=(size / 2) {
-                        print!("Testing: {size} ({tl}, {tr}, {bl}, {br}) ");
-                        match (
-                            self.forest.get(tl),
-                            self.forest.get(tr),
-                            self.forest.get(bl),
-                            self.forest.get(br),
-                        ) {
-                            (
-                                Some(Spot::Tree),
-                                Some(Spot::Tree),
-                                Some(Spot::Tree),
-                                Some(Spot::Tree),
-                            ) => {
-                                squares += 1;
-                                println!("Hit!")
-                            }
-                            _ => println!("miss"),
+                for size in 1..max_size {
+                    for rotation in 0..size {
+                        if self.has_tree_corners(&Square::new(tl, size, rotation)) {
+                            squares += 1;
                         }
-
-                        tl = tl + Direction::East;
-                        tr = tr + Direction::South;
-                        br = br + Direction::West;
-                        bl = bl + Direction::North
                     }
-
-                    size += 1;
                 }
             }
         }
@@ -130,24 +116,56 @@ mod tests {
 
     #[test]
     fn examples1() -> Result<()> {
-        let input = r#"#..#
-.##.
-.##.
-#..#"#;
+        let input = r#"#...#
+.....
+.....
+.....
+#...#"#;
 
         let problem = Problem::parse(input)?;
-        assert_eq!(problem.part1()?, 2);
+        assert_eq!(problem.part1()?, 1);
 
         Ok(())
     }
 
     #[test]
     fn examples2() -> Result<()> {
-        let input = r#".#...
-....#
+        let input = r#"#..#..#
+.......
+.......
+#..#..#
+.......
+.......
+#..#..#"#;
+
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part2()?, 6);
+        Ok(())
+    }
+
+    #[test]
+    fn examples3() -> Result<()> {
+        let input = r#"..#....
+....#..
+.#....#
+...#...
+#....#.
+..#....
+....#.."#;
+
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part2()?, 6);
+
+        Ok(())
+    }
+
+    #[test]
+    fn examples4() -> Result<()> {
+        let input = r#"..#..
 .....
-#....
-...#."#;
+#...#
+.....
+..#.."#;
 
         let problem = Problem::parse(input)?;
         assert_eq!(problem.part2()?, 1);
