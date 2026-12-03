@@ -6,14 +6,14 @@ impl AoCProblem for Problem {
     type Solution1 = u64;
     type Solution2 = u64;
 
-    const YEAR: u16 = {{ year }};
-    const DAY: u8 = {{ day }};
+    const YEAR: u16 = { { year } };
+    const DAY: u8 = { { day } };
 
     fn parse(input: &str) -> Result<Self> {
         Err(AoCError::Unsolved)
     }
 
-    fn part1(&self) -> Result<u64> {
+    fn part1(&self) -> Result<Solution1> {
         Err(AoCError::Unsolved)
     }
 }
