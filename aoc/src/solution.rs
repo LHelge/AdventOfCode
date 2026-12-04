@@ -15,7 +15,9 @@ impl<T: Display> Display for SolutionStatus<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Unsolved => write!(f, "Unsolved"),
-            Self::Solved(time, solution) => write!(f, "{} (in {} s)", solution, time.as_secs_f64()),
+            Self::Solved(time, solution) => {
+                write!(f, "{} (in {:.2} ms)", solution, time.as_secs_f64() * 1000.0)
+            }
         }
     }
 }
@@ -30,7 +32,7 @@ impl Display for ParsingStatus {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Unparsed => write!(f, "Unparsed"),
-            Self::Parsed(time) => write!(f, "Parsed (in {} s)", time.as_secs_f64()),
+            Self::Parsed(time) => write!(f, "Parsed (in {:.2} ms)", time.as_secs_f64() * 1000.0),
         }
     }
 }

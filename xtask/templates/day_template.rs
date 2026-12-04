@@ -13,7 +13,11 @@ impl AoCProblem for Problem {
         Err(AoCError::Unsolved)
     }
 
-    fn part1(&self) -> Result<Solution1> {
+    fn part1(&self) -> Result<Self::Solution1> {
+        Err(AoCError::Unsolved)
+    }
+
+    fn part2(&self) -> Result<Self::Solution2> {
         Err(AoCError::Unsolved)
     }
 }
