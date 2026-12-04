@@ -1,7 +1,4 @@
-const YEAR: u16 = 2024;
-const DAY: u8 = 7;
-use aoc::utils::*;
-use aoc::*;
+use aoc::{problem::*, utils::*, *};
 use rayon::prelude::*;
 use std::{num::ParseIntError, str::FromStr};
 
@@ -60,53 +57,59 @@ impl FromStr for Equation {
     }
 }
 
-type ResultType = u64;
-type DataType = Vec<Equation>;
-
-fn parse(input: &str) -> Result<DataType> {
-    input
-        .lines()
-        .map(str::parse)
-        .collect::<Result<Vec<Equation>>>()
+struct Problem {
+    equations: Vec<Equation>,
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    let operators = [Operator::Add, Operator::Multiply];
+impl AoCProblem for Problem {
+    type Solution1 = u64;
+    type Solution2 = u64;
 
-    Ok(data
-        .par_iter()
-        .filter(|eq| {
-            operators
-                .multiset(eq.operands.len() - 1)
-                .any(|o| eq.test(&o))
-        })
-        .map(|eq| eq.test)
-        .sum())
-}
+    const YEAR: u16 = 2024;
+    const DAY: u8 = 7;
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    let operators = [Operator::Add, Operator::Multiply, Operator::Concatenate];
+    fn parse(input: &str) -> Result<Self> {
+        let equations = input
+            .lines()
+            .map(str::parse)
+            .collect::<Result<Vec<Equation>>>()?;
 
-    Ok(data
-        .par_iter()
-        .filter(|eq| {
-            operators
-                .multiset(eq.operands.len() - 1)
-                .any(|o| eq.test(&o))
-        })
-        .map(|eq| eq.test)
-        .sum())
+        Ok(Self { equations })
+    }
+
+    fn part1(&self) -> Result<u64> {
+        let operators = [Operator::Add, Operator::Multiply];
+
+        Ok(self
+            .equations
+            .par_iter()
+            .filter(|eq| {
+                operators
+                    .multiset(eq.operands.len() - 1)
+                    .any(|o| eq.test(&o))
+            })
+            .map(|eq| eq.test)
+            .sum())
+    }
+
+    fn part2(&self) -> Result<u64> {
+        let operators = [Operator::Add, Operator::Multiply, Operator::Concatenate];
+
+        Ok(self
+            .equations
+            .par_iter()
+            .filter(|eq| {
+                operators
+                    .multiset(eq.operands.len() - 1)
+                    .any(|o| eq.test(&o))
+            })
+            .map(|eq| eq.test)
+            .sum())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -114,7 +117,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = r#"190: 10 19
 3267: 81 40 27
 83: 17 5
@@ -125,9 +128,10 @@ mod tests {
 21037: 9 7 18 13
 292: 11 6 16 20"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(3749));
-        assert_eq!(task2, Some(11387));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 3749);
+        assert_eq!(problem.part2()?, 11387);
+
+        Ok(())
     }
 }

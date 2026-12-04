@@ -1,9 +1,6 @@
-const YEAR: u16 = 2024;
-const DAY: u8 = 2;
-
 use std::num::ParseIntError;
 
-use aoc::*;
+use aoc::{problem::*, *};
 
 struct Report {
     levels: Vec<u64>,
@@ -67,30 +64,37 @@ impl Report {
     }
 }
 
-type ResultType = usize;
-type DataType = Vec<Report>;
-
-fn parse(input: &str) -> Result<DataType> {
-    input
-        .lines()
-        .map(Report::try_from)
-        .collect::<Result<Vec<Report>>>()
+struct Problem {
+    reports: Vec<Report>,
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    Ok(data.iter().filter(|r| r.safe()).count())
-}
+impl AoCProblem for Problem {
+    type Solution1 = usize;
+    type Solution2 = usize;
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    Ok(data.iter().filter(|r| r.safe_damped()).count())
+    const YEAR: u16 = 2024;
+    const DAY: u8 = 2;
+
+    fn parse(input: &str) -> Result<Self> {
+        let reports = input
+            .lines()
+            .map(Report::try_from)
+            .collect::<Result<Vec<Report>>>()?;
+
+        Ok(Self { reports })
+    }
+
+    fn part1(&self) -> Result<usize> {
+        Ok(self.reports.iter().filter(|r| r.safe()).count())
+    }
+
+    fn part2(&self) -> Result<usize> {
+        Ok(self.reports.iter().filter(|r| r.safe_damped()).count())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -98,7 +102,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = r#"7 6 4 2 1
 1 2 7 8 9
 9 7 6 2 1
@@ -106,9 +110,10 @@ mod tests {
 8 6 4 4 1
 1 3 6 7 9"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(2));
-        assert_eq!(task2, Some(4));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 2);
+        assert_eq!(problem.part2()?, 4);
+
+        Ok(())
     }
 }

@@ -1,7 +1,4 @@
-const YEAR: u16 = 2025;
-const DAY: u8 = 5;
-
-use aoc::{utils::*, *};
+use aoc::{problem::*, utils::*, *};
 use std::{ops::RangeInclusive, str::FromStr};
 
 #[derive(Debug, Clone)]
@@ -72,40 +69,41 @@ impl IdDatabase {
     }
 }
 
-type ResultType = usize;
-type DataType = (IdDatabase, Vec<u64>);
+struct Problem {
+    db: IdDatabase,
+    ids: Vec<u64>,
+}
 
-fn parse(input: &str) -> Result<DataType> {
-    let (ranges, ids) = input.split_once("\n\n").ok_or(AoCError::BadInput)?;
+impl AoCProblem for Problem {
+    type Solution1 = usize;
+    type Solution2 = usize;
 
-    let mut db = IdDatabase::new();
-    for range in ranges.parse_lines()? {
-        db.insert(range)?;
+    const YEAR: u16 = 2025;
+    const DAY: u8 = 5;
+
+    fn parse(input: &str) -> Result<Self> {
+        let (ranges, ids) = input.split_once("\n\n").ok_or(AoCError::BadInput)?;
+
+        let mut db = IdDatabase::new();
+        for range in ranges.parse_lines()? {
+            db.insert(range)?;
+        }
+
+        let ids = ids.parse_lines()?;
+        Ok(Self { db, ids })
     }
 
-    let ids = ids.parse_lines()?;
-    Ok((db, ids))
-}
+    fn part1(&self) -> Result<usize> {
+        Ok(self.ids.iter().filter(|id| self.db.contains(id)).count())
+    }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    let (db, ids) = data;
-    Ok(ids.iter().filter(|id| db.contains(id)).count())
-}
-
-fn task2(data: &DataType) -> Result<ResultType> {
-    let (db, _) = data;
-    Ok(db.len())
+    fn part2(&self) -> Result<usize> {
+        Ok(self.db.len())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -113,7 +111,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = r#"3-5
 10-14
 16-20
@@ -126,9 +124,10 @@ mod tests {
 17
 32"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(3));
-        assert_eq!(task2, Some(14));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 3);
+        assert_eq!(problem.part2()?, 14);
+
+        Ok(())
     }
 }

@@ -1,7 +1,4 @@
-const YEAR: u16 = 2024;
-const DAY: u8 = 13;
-
-use aoc::*;
+use aoc::{problem::*, *};
 use nom::Parser as _;
 use nom::{
     IResult,
@@ -106,42 +103,48 @@ fn claw_machine(input: &str) -> IResult<&str, ClawMachine> {
     ))
 }
 
-type ResultType = u64;
-type DataType = Vec<ClawMachine>;
-
-fn parse(input: &str) -> Result<DataType> {
-    let (_, machines) = separated_list1(many1(newline), claw_machine)
-        .parse(input)
-        .map_err(|_| AoCError::BadInput)?;
-    Ok(machines)
+struct Problem {
+    machines: Vec<ClawMachine>,
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    Ok(data.iter().filter_map(ClawMachine::tokens_to_win).sum())
-}
+impl AoCProblem for Problem {
+    type Solution1 = u64;
+    type Solution2 = u64;
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    let mut data = data.clone();
+    const YEAR: u16 = 2024;
+    const DAY: u8 = 13;
 
-    Ok(data
-        .iter_mut()
-        .filter_map(|cm| {
-            cm.prize.x += 10000000000000;
-            cm.prize.y += 10000000000000;
-            cm.tokens_to_win()
-        })
-        .sum())
+    fn parse(input: &str) -> Result<Self> {
+        let (_, machines) = separated_list1(many1(newline), claw_machine)
+            .parse(input)
+            .map_err(|_| AoCError::BadInput)?;
+        Ok(Self { machines })
+    }
+
+    fn part1(&self) -> Result<u64> {
+        Ok(self
+            .machines
+            .iter()
+            .filter_map(ClawMachine::tokens_to_win)
+            .sum())
+    }
+
+    fn part2(&self) -> Result<u64> {
+        let mut machines = self.machines.clone();
+
+        Ok(machines
+            .iter_mut()
+            .filter_map(|cm| {
+                cm.prize.x += 10000000000000;
+                cm.prize.y += 10000000000000;
+                cm.tokens_to_win()
+            })
+            .sum())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -149,7 +152,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = r#"Button A: X+94, Y+34
 Button B: X+22, Y+67
 Prize: X=8400, Y=5400
@@ -166,9 +169,10 @@ Button A: X+69, Y+23
 Button B: X+27, Y+71
 Prize: X=18641, Y=10279"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(480));
-        assert_eq!(task2, Some(875318608908));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 480);
+        assert_eq!(problem.part2()?, 875318608908);
+
+        Ok(())
     }
 }

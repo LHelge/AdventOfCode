@@ -1,7 +1,4 @@
-const YEAR: u16 = 2024;
-const DAY: u8 = 6;
-use aoc::utils::*;
-use aoc::*;
+use aoc::{problem::*, utils::*, *};
 use rayon::prelude::*;
 use std::collections::HashSet;
 
@@ -54,83 +51,89 @@ impl Map {
     }
 }
 
-type ResultType = usize;
-type DataType = Map;
+struct Problem {
+    map: Map,
+}
 
-fn parse(input: &str) -> Result<DataType> {
-    let data = input
-        .lines()
-        .map(|l| l.chars().map(|c| c.try_into()).collect())
-        .collect::<Result<Vec<Vec<MapPoint>>>>()?;
-    let mut map = Vec2d::new(data)?;
+impl AoCProblem for Problem {
+    type Solution1 = usize;
+    type Solution2 = usize;
 
-    if let Some((position, _)) = map.find(&MapPoint::Guard) {
-        let guard = Guard {
-            position,
-            direction: Direction::North,
-        };
+    const YEAR: u16 = 2024;
+    const DAY: u8 = 6;
 
-        map.set(position, MapPoint::Visited)?;
+    fn parse(input: &str) -> Result<Self> {
+        let data = input
+            .lines()
+            .map(|l| l.chars().map(|c| c.try_into()).collect())
+            .collect::<Result<Vec<Vec<MapPoint>>>>()?;
+        let mut map = Vec2d::new(data)?;
 
-        Ok(Map { map, guard })
-    } else {
-        Err(AoCError::BadInput)
+        if let Some((position, _)) = map.find(&MapPoint::Guard) {
+            let guard = Guard {
+                position,
+                direction: Direction::North,
+            };
+
+            map.set(position, MapPoint::Visited)?;
+
+            Ok(Self {
+                map: Map { map, guard },
+            })
+        } else {
+            Err(AoCError::BadInput)
+        }
+    }
+
+    fn part1(&self) -> Result<usize> {
+        let mut data = self.map.clone();
+
+        while data.move_guard().is_ok() {}
+
+        Ok(data
+            .map
+            .flatten()
+            .filter(|&p| *p == MapPoint::Visited)
+            .count())
+    }
+
+    fn part2(&self) -> Result<usize> {
+        let data = &self.map;
+
+        // Brute force through all possible new obstructions
+        let task2 = data
+            .map
+            .size()
+            .iter()
+            .collect::<Vec<Position>>()
+            .par_iter()
+            .filter(|&pos| {
+                // Skip if there's already an obstruction
+                if matches!(data.map.get(*pos), Some(MapPoint::Obstruction)) {
+                    return false;
+                }
+
+                let mut data = data.clone();
+                data.map.set(*pos, MapPoint::Obstruction).ok();
+
+                let mut visited: HashSet<Guard> = HashSet::new();
+
+                while data.move_guard().is_ok() {
+                    if !visited.insert(data.guard) {
+                        return true;
+                    }
+                }
+
+                false
+            })
+            .count();
+
+        Ok(task2)
     }
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    let mut data = data.clone();
-
-    while data.move_guard().is_ok() {}
-
-    Ok(data
-        .map
-        .flatten()
-        .filter(|&p| *p == MapPoint::Visited)
-        .count())
-}
-
-fn task2(data: &DataType) -> Result<ResultType> {
-    // Brute force through all possible new obstructions
-    let task2 = data
-        .map
-        .size()
-        .iter()
-        .collect::<Vec<Position>>()
-        .par_iter()
-        .filter(|&pos| {
-            // Skip if there's already an obstruction
-            if matches!(data.map.get(*pos), Some(MapPoint::Obstruction)) {
-                return false;
-            }
-
-            let mut data = data.clone();
-            data.map.set(*pos, MapPoint::Obstruction).ok();
-
-            let mut visited: HashSet<Guard> = HashSet::new();
-
-            while data.move_guard().is_ok() {
-                if !visited.insert(data.guard) {
-                    return true;
-                }
-            }
-
-            false
-        })
-        .count();
-
-    Ok(task2)
-}
-
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -138,7 +141,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = r#"....#.....
 .........#
 ..........
@@ -150,9 +153,10 @@ mod tests {
 #.........
 ......#..."#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(41));
-        assert_eq!(task2, Some(6));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 41);
+        assert_eq!(problem.part2()?, 6);
+
+        Ok(())
     }
 }

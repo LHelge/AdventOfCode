@@ -1,9 +1,7 @@
-const YEAR: u16 = 2024;
-const DAY: u8 = 5;
 use std::result::Result as StdResult;
 use std::{num::ParseIntError, str::FromStr};
 
-use aoc::*;
+use aoc::{problem::*, *};
 
 #[derive(Debug)]
 struct Rule {
@@ -68,65 +66,64 @@ impl PageList {
 }
 
 #[derive(Debug)]
-struct PrintQueue {
+struct Problem {
     rules: Vec<Rule>,
     pages: Vec<PageList>,
 }
 
-type ResultType = usize;
-type DataType = PrintQueue;
+impl AoCProblem for Problem {
+    type Solution1 = usize;
+    type Solution2 = usize;
 
-fn parse(input: &str) -> Result<DataType> {
-    let (rules, pages) = input.split_once("\n\n").ok_or(AoCError::BadInput)?;
+    const YEAR: u16 = 2024;
+    const DAY: u8 = 5;
 
-    let rules = rules
-        .lines()
-        .map(|line| line.parse())
-        .collect::<Result<Vec<Rule>>>()?;
+    fn parse(input: &str) -> Result<Self> {
+        let (rules, pages) = input.split_once("\n\n").ok_or(AoCError::BadInput)?;
 
-    let pages = pages
-        .lines()
-        .map(|line| line.parse())
-        .collect::<Result<Vec<PageList>>>()?;
+        let rules = rules
+            .lines()
+            .map(|line| line.parse())
+            .collect::<Result<Vec<Rule>>>()?;
 
-    Ok(PrintQueue { rules, pages })
-}
+        let pages = pages
+            .lines()
+            .map(|line| line.parse())
+            .collect::<Result<Vec<PageList>>>()?;
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    Ok(data
-        .pages
-        .iter()
-        .filter(|&pages| data.rules.iter().all(|rule| pages.fulfill_rule(rule)))
-        .map(PageList::middle)
-        .sum())
-}
+        Ok(Self { rules, pages })
+    }
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    let mut pages = data.pages.clone();
+    fn part1(&self) -> Result<usize> {
+        Ok(self
+            .pages
+            .iter()
+            .filter(|&pages| self.rules.iter().all(|rule| pages.fulfill_rule(rule)))
+            .map(PageList::middle)
+            .sum())
+    }
 
-    Ok(pages
-        .iter_mut()
-        .filter(|pages| data.rules.iter().any(|rule| !pages.fulfill_rule(rule)))
-        .map(|pages| {
-            while let Some(violated_rule) = data.rules.iter().find(|rule| !pages.fulfill_rule(rule))
-            {
-                pages.correct(violated_rule);
-            }
+    fn part2(&self) -> Result<usize> {
+        let mut pages = self.pages.clone();
 
-            pages.middle()
-        })
-        .sum())
+        Ok(pages
+            .iter_mut()
+            .filter(|pages| self.rules.iter().any(|rule| !pages.fulfill_rule(rule)))
+            .map(|pages| {
+                while let Some(violated_rule) =
+                    self.rules.iter().find(|rule| !pages.fulfill_rule(rule))
+                {
+                    pages.correct(violated_rule);
+                }
+
+                pages.middle()
+            })
+            .sum())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -134,7 +131,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = r#"47|53
 97|13
 97|61
@@ -164,9 +161,10 @@ mod tests {
 61,13,29
 97,13,75,29,47"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(143));
-        assert_eq!(task2, Some(123));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 143);
+        assert_eq!(problem.part2()?, 123);
+
+        Ok(())
     }
 }

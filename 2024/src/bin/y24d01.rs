@@ -1,50 +1,53 @@
-const YEAR: u16 = 2024;
-const DAY: u8 = 1;
-
-use aoc::*;
-
-type ResultType = u64;
-type DataType = (Vec<u64>, Vec<u64>);
+use aoc::{problem::*, *};
 
 fn parse_line(line: &str) -> (u64, u64) {
     let (a, b) = line.split_once(' ').unwrap();
     (a.trim().parse().unwrap(), b.trim().parse().unwrap())
 }
 
-fn parse(input: &str) -> Result<DataType> {
-    let vecs = input.lines().map(parse_line).unzip();
-
-    Ok((vecs.0, vecs.1))
+struct Problem {
+    left: Vec<u64>,
+    right: Vec<u64>,
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    let (mut list1, mut list2) = data.clone();
+impl AoCProblem for Problem {
+    type Solution1 = u64;
+    type Solution2 = u64;
 
-    list1.sort();
-    list2.sort();
+    const YEAR: u16 = 2024;
+    const DAY: u8 = 1;
 
-    Ok(list1
-        .iter()
-        .zip(list2.iter())
-        .map(|(&l1, &l2)| l1.abs_diff(l2))
-        .sum())
-}
+    fn parse(input: &str) -> Result<Self> {
+        let (left, right) = input.lines().map(parse_line).unzip();
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    let (list1, list2) = data;
+        Ok(Self { left, right })
+    }
 
-    Ok(list1
-        .iter()
-        .map(|&l1| list2.iter().filter(|&&l2| l1 == l2).count() as u64 * l1)
-        .sum())
+    fn part1(&self) -> Result<u64> {
+        let mut list1 = self.left.clone();
+        let mut list2 = self.right.clone();
+
+        list1.sort();
+        list2.sort();
+
+        Ok(list1
+            .iter()
+            .zip(list2.iter())
+            .map(|(&l1, &l2)| l1.abs_diff(l2))
+            .sum())
+    }
+
+    fn part2(&self) -> Result<u64> {
+        Ok(self
+            .left
+            .iter()
+            .map(|&l1| self.right.iter().filter(|&&l2| l1 == l2).count() as u64 * l1)
+            .sum())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -52,7 +55,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = r#"3   4
 4   3
 2   5
@@ -60,9 +63,10 @@ mod tests {
 3   9
 3   3"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(11));
-        assert_eq!(task2, Some(31));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 11);
+        assert_eq!(problem.part2()?, 31);
+
+        Ok(())
     }
 }

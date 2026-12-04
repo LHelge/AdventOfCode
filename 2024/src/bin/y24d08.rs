@@ -1,7 +1,4 @@
-const YEAR: u16 = 2024;
-const DAY: u8 = 8;
-use aoc::utils::*;
-use aoc::*;
+use aoc::{problem::*, utils::*, *};
 use itertools::Itertools;
 use std::{collections::HashSet, fmt::Display};
 
@@ -30,100 +27,98 @@ impl From<char> for MapPoint {
     }
 }
 
-struct Map {
+struct Problem {
     map: Vec2d<MapPoint>,
     unique: HashSet<MapPoint>,
 }
 
-type ResultType = usize;
-type DataType = Map;
+impl AoCProblem for Problem {
+    type Solution1 = usize;
+    type Solution2 = usize;
 
-fn parse(input: &str) -> Result<DataType> {
-    let data = input
-        .lines()
-        .map(|line| line.chars().map(MapPoint::from).collect())
-        .collect();
-    let map = Vec2d::new(data)?;
+    const YEAR: u16 = 2024;
+    const DAY: u8 = 8;
 
-    let unique: HashSet<MapPoint> = map
-        .iter()
-        .filter_map(|(_, point)| match point {
-            MapPoint::Antenna(_) => Some(*point),
-            _ => None,
-        })
-        .collect();
+    fn parse(input: &str) -> Result<Self> {
+        let data = input
+            .lines()
+            .map(|line| line.chars().map(MapPoint::from).collect())
+            .collect();
+        let map = Vec2d::new(data)?;
 
-    Ok(Map { map, unique })
-}
-
-fn task1(data: &DataType) -> Result<ResultType> {
-    let mut antinodes: HashSet<Position> = HashSet::new();
-
-    for frequency in data.unique.iter() {
-        for comb in data
-            .map
+        let unique: HashSet<MapPoint> = map
             .iter()
-            .filter(|(_, f)| f == &frequency)
-            .combinations(2)
-        {
-            let (a, b) = (comb[0].0, comb[1].0);
-            let distance = a - b;
+            .filter_map(|(_, point)| match point {
+                MapPoint::Antenna(_) => Some(*point),
+                _ => None,
+            })
+            .collect();
 
-            let anti_a = a + distance;
-            let anti_b = b - distance;
-
-            if data.map.size().contains(anti_a) {
-                antinodes.insert(anti_a);
-            }
-            if data.map.size().contains(anti_b) {
-                antinodes.insert(anti_b);
-            }
-        }
+        Ok(Self { map, unique })
     }
 
-    Ok(antinodes.len())
-}
+    fn part1(&self) -> Result<usize> {
+        let mut antinodes: HashSet<Position> = HashSet::new();
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    let mut antinodes: HashSet<Position> = HashSet::new();
+        for frequency in self.unique.iter() {
+            for comb in self
+                .map
+                .iter()
+                .filter(|(_, f)| f == &frequency)
+                .combinations(2)
+            {
+                let (a, b) = (comb[0].0, comb[1].0);
+                let distance = a - b;
 
-    for frequency in data.unique.iter() {
-        for comb in data
-            .map
-            .iter()
-            .filter(|(_, f)| f == &frequency)
-            .combinations(2)
-        {
-            let (a, b) = (comb[0].0, comb[1].0);
-            let distance = a - b;
+                let anti_a = a + distance;
+                let anti_b = b - distance;
 
-            // Antennas are included
-            let mut anti_a = a;
-            while data.map.size().contains(anti_a) {
-                antinodes.insert(anti_a);
-                anti_a = anti_a + distance;
-            }
-
-            let mut anti_b = b;
-            while data.map.size().contains(anti_b) {
-                antinodes.insert(anti_b);
-                anti_b = anti_b - distance;
+                if self.map.size().contains(anti_a) {
+                    antinodes.insert(anti_a);
+                }
+                if self.map.size().contains(anti_b) {
+                    antinodes.insert(anti_b);
+                }
             }
         }
+
+        Ok(antinodes.len())
     }
 
-    Ok(antinodes.len())
+    fn part2(&self) -> Result<usize> {
+        let mut antinodes: HashSet<Position> = HashSet::new();
+
+        for frequency in self.unique.iter() {
+            for comb in self
+                .map
+                .iter()
+                .filter(|(_, f)| f == &frequency)
+                .combinations(2)
+            {
+                let (a, b) = (comb[0].0, comb[1].0);
+                let distance = a - b;
+
+                // Antennas are included
+                let mut anti_a = a;
+                while self.map.size().contains(anti_a) {
+                    antinodes.insert(anti_a);
+                    anti_a = anti_a + distance;
+                }
+
+                let mut anti_b = b;
+                while self.map.size().contains(anti_b) {
+                    antinodes.insert(anti_b);
+                    anti_b = anti_b - distance;
+                }
+            }
+        }
+
+        Ok(antinodes.len())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -131,7 +126,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = r#"............
 ........0...
 .....0......
@@ -145,9 +140,10 @@ mod tests {
 ............
 ............"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(14));
-        assert_eq!(task2, Some(34));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 14);
+        assert_eq!(problem.part2()?, 34);
+
+        Ok(())
     }
 }
