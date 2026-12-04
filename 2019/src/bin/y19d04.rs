@@ -1,8 +1,6 @@
-const YEAR: u16 = 2019;
-const DAY: u8 = 4;
 use std::ops::RangeInclusive;
 
-use aoc::*;
+use aoc::{problem::*, *};
 
 #[derive(Debug)]
 struct Chunk {
@@ -70,32 +68,35 @@ impl PasswordValidator for u64 {
     }
 }
 
-type ResultType = usize;
-type DataType = RangeInclusive<u64>;
-
-fn parse(input: &str) -> Result<DataType> {
-    let (from, to) = input.split_once('-').ok_or(AoCError::BadInput)?;
-    let from = from.parse().map_err(|_| AoCError::BadInput)?;
-    let to = to.parse().map_err(|_| AoCError::BadInput)?;
-    Ok(from..=to)
+struct Problem {
+    range: RangeInclusive<u64>,
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    Ok(data.clone().filter(|pin| pin.is_valid1()).count())
-}
+impl AoCProblem for Problem {
+    type Solution1 = usize;
+    type Solution2 = usize;
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    Ok(data.clone().filter(|pin| pin.is_valid2()).count())
+    const YEAR: u16 = 2019;
+    const DAY: u8 = 4;
+
+    fn parse(input: &str) -> Result<Self> {
+        let (from, to) = input.split_once('-').ok_or(AoCError::BadInput)?;
+        let from = from.parse().map_err(|_| AoCError::BadInput)?;
+        let to = to.parse().map_err(|_| AoCError::BadInput)?;
+        Ok(Self { range: from..=to })
+    }
+
+    fn part1(&self) -> Result<usize> {
+        Ok(self.range.clone().filter(|pin| pin.is_valid1()).count())
+    }
+
+    fn part2(&self) -> Result<usize> {
+        Ok(self.range.clone().filter(|pin| pin.is_valid2()).count())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer_input("165432-707912")?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
+    println!("{}", Problem::solve_input("165432-707912")?);
     Ok(())
 }
 
@@ -104,62 +105,68 @@ mod tests {
     use super::*;
 
     #[test]
-    fn example1() {
+    fn example1() -> Result<()> {
         let input = r#"111111-111111"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(1));
-        assert_eq!(task2, Some(0));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 1);
+        assert_eq!(problem.part2()?, 0);
+
+        Ok(())
     }
 
     #[test]
-    fn example2() {
+    fn example2() -> Result<()> {
         let input = r#"223450-223450"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(0));
-        assert_eq!(task2, Some(0));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 0);
+        assert_eq!(problem.part2()?, 0);
+
+        Ok(())
     }
 
     #[test]
-    fn example3() {
+    fn example3() -> Result<()> {
         let input = r#"123789-123789"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(0));
-        assert_eq!(task2, Some(0));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 0);
+        assert_eq!(problem.part2()?, 0);
+
+        Ok(())
     }
 
     #[test]
-    fn example4() {
+    fn example4() -> Result<()> {
         let input = r#"112233-112233"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(1));
-        assert_eq!(task2, Some(1));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 1);
+        assert_eq!(problem.part2()?, 1);
+
+        Ok(())
     }
 
     #[test]
-    fn example5() {
+    fn example5() -> Result<()> {
         let input = r#"123444-123444"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(1));
-        assert_eq!(task2, Some(0));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 1);
+        assert_eq!(problem.part2()?, 0);
+
+        Ok(())
     }
 
     #[test]
-    fn example6() {
+    fn example6() -> Result<()> {
         let input = r#"111122-111122"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(1));
-        assert_eq!(task2, Some(1));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 1);
+        assert_eq!(problem.part2()?, 1);
+
+        Ok(())
     }
 }

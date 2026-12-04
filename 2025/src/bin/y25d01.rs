@@ -1,6 +1,4 @@
-const YEAR: u16 = 2025;
-const DAY: u8 = 1;
-
+use aoc::problem::*;
 use aoc::utils::Parser;
 use aoc::*;
 use std::ops::RangeInclusive;
@@ -65,45 +63,49 @@ impl FromStr for Rotation {
     }
 }
 
-type ResultType = usize;
-type DataType = Vec<Rotation>;
-
-fn parse(input: &str) -> Result<DataType> {
-    input.parse_lines()
+struct Problem {
+    rotations: Vec<Rotation>,
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    let mut dial = Dial::new(50, 0..=99);
-    let mut password = 0;
-    for rotation in data {
-        _ = dial.turn(rotation);
-        if dial.is_zero() {
-            password += 1;
+impl AoCProblem for Problem {
+    type Solution1 = usize;
+    type Solution2 = usize;
+
+    const YEAR: u16 = 2025;
+    const DAY: u8 = 1;
+
+    fn parse(input: &str) -> Result<Self> {
+        Ok(Self {
+            rotations: input.parse_lines()?,
+        })
+    }
+
+    fn part1(&self) -> Result<usize> {
+        let mut dial = Dial::new(50, 0..=99);
+        let mut password = 0;
+        for rotation in &self.rotations {
+            _ = dial.turn(rotation);
+            if dial.is_zero() {
+                password += 1;
+            }
         }
+
+        Ok(password)
     }
 
-    Ok(password)
-}
+    fn part2(&self) -> Result<usize> {
+        let mut dial = Dial::new(50, 0..=99);
+        let mut password = 0;
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    let mut dial = Dial::new(50, 0..=99);
-    let mut password = 0;
-
-    for rotation in data {
-        password += dial.turn(rotation);
+        for rotation in &self.rotations {
+            password += dial.turn(rotation);
+        }
+        Ok(password)
     }
-    Ok(password)
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -111,7 +113,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = r#"L68
 L30
 R48
@@ -123,9 +125,10 @@ L99
 R14
 L82"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(3));
-        assert_eq!(task2, Some(6));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 3);
+        assert_eq!(problem.part2()?, 6);
+
+        Ok(())
     }
 }

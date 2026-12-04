@@ -1,8 +1,4 @@
-const YEAR: u16 = 2024;
-const DAY: u8 = 12;
-
-use aoc::utils::*;
-use aoc::*;
+use aoc::{problem::*, utils::*, *};
 use std::collections::HashSet;
 
 const DIRECTIONS: [Direction; 4] = [
@@ -98,9 +94,6 @@ impl Region {
     }
 }
 
-type ResultType = usize;
-type DataType = Vec<Region>;
-
 fn find_region(map: &Vec2d<char>, position: Position, region: &mut Region) {
     const DIRECTIONS: [Direction; 4] = [
         Direction::North,
@@ -121,53 +114,60 @@ fn find_region(map: &Vec2d<char>, position: Position, region: &mut Region) {
     }
 }
 
-fn parse(input: &str) -> Result<DataType> {
-    let data = input
-        .lines()
-        .map(|line| line.chars().collect())
-        .collect::<Vec<_>>();
-    let data = Vec2d::new(data)?;
+struct Problem {
+    regions: Vec<Region>,
+}
 
-    let mut regions: Vec<Region> = vec![];
+impl AoCProblem for Problem {
+    type Solution1 = usize;
+    type Solution2 = usize;
 
-    for (position, &id) in data.iter() {
-        if regions.iter().any(|region| region.contains(&position)) {
-            // Already in a region
-            continue;
+    const YEAR: u16 = 2024;
+    const DAY: u8 = 12;
+
+    fn parse(input: &str) -> Result<Self> {
+        let data = input
+            .lines()
+            .map(|line| line.chars().collect())
+            .collect::<Vec<_>>();
+        let data = Vec2d::new(data)?;
+
+        let mut regions: Vec<Region> = vec![];
+
+        for (position, &id) in data.iter() {
+            if regions.iter().any(|region| region.contains(&position)) {
+                // Already in a region
+                continue;
+            }
+
+            let mut region = Region::new(id);
+            region.add(position);
+            find_region(&data, position, &mut region);
+            regions.push(region);
         }
 
-        let mut region = Region::new(id);
-        region.add(position);
-        find_region(&data, position, &mut region);
-        regions.push(region);
+        Ok(Self { regions })
     }
 
-    Ok(regions)
-}
+    fn part1(&self) -> Result<usize> {
+        Ok(self
+            .regions
+            .iter()
+            .map(|region| region.size() * region.perimeter())
+            .sum())
+    }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    Ok(data
-        .iter()
-        .map(|region| region.size() * region.perimeter())
-        .sum())
-}
-
-fn task2(data: &DataType) -> Result<ResultType> {
-    Ok(data
-        .iter()
-        .map(|region| region.size() * region.sides())
-        .sum())
+    fn part2(&self) -> Result<usize> {
+        Ok(self
+            .regions
+            .iter()
+            .map(|region| region.size() * region.sides())
+            .sum())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -175,34 +175,36 @@ mod tests {
     use super::*;
 
     #[test]
-    fn example1() {
+    fn example1() -> Result<()> {
         let input = r#"AAAA
 BBCD
 BBCC
 EEEC"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(140));
-        assert_eq!(task2, Some(80));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 140);
+        assert_eq!(problem.part2()?, 80);
+
+        Ok(())
     }
 
     #[test]
-    fn example2() {
+    fn example2() -> Result<()> {
         let input = r#"OOOOO
 OXOXO
 OOOOO
 OXOXO
 OOOOO"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(772));
-        assert_eq!(task2, Some(436));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 772);
+        assert_eq!(problem.part2()?, 436);
+
+        Ok(())
     }
 
     #[test]
-    fn example3() {
+    fn example3() -> Result<()> {
         let input = r#"RRRRIICCFF
 RRRRIICCCF
 VVRRRCCFFF
@@ -214,28 +216,30 @@ MIIIIIJJEE
 MIIISIJEEE
 MMMISSJEEE"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(1930));
-        assert_eq!(task2, Some(1206));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 1930);
+        assert_eq!(problem.part2()?, 1206);
+
+        Ok(())
     }
 
     #[test]
-    fn example4() {
+    fn example4() -> Result<()> {
         let input = r#"EEEEE
 EXXXX
 EEEEE
 EXXXX
 EEEEE"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(692));
-        assert_eq!(task2, Some(236));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 692);
+        assert_eq!(problem.part2()?, 236);
+
+        Ok(())
     }
 
     #[test]
-    fn example5() {
+    fn example5() -> Result<()> {
         let input = r#"AAAAAA
 AAABBA
 AAABBA
@@ -243,9 +247,10 @@ ABBAAA
 ABBAAA
 AAAAAA"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(1184));
-        assert_eq!(task2, Some(368));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 1184);
+        assert_eq!(problem.part2()?, 368);
+
+        Ok(())
     }
 }

@@ -1,45 +1,47 @@
-const YEAR: u16 = 2019;
-const DAY: u8 = 2;
-use aoc::{intcode::CPU, *};
+use aoc::{intcode::CPU, problem::*, *};
 
-type ResultType = u64;
-type DataType = intcode::CPU;
-
-fn run_program(mut cpu: CPU, noun: u64, verb: u64) -> Result<ResultType> {
+fn run_program(mut cpu: CPU, noun: u64, verb: u64) -> Result<u64> {
     cpu.write(1, noun)?;
     cpu.write(2, verb)?;
     cpu.run()?;
     Ok(cpu.pos0()?)
 }
 
-fn parse(input: &str) -> Result<DataType> {
-    Ok(intcode::CPU::new(input.parse()?))
+struct Problem {
+    cpu: CPU,
 }
 
-fn task1(cpu: &DataType) -> Result<ResultType> {
-    run_program(cpu.clone(), 12, 2)
-}
+impl AoCProblem for Problem {
+    type Solution1 = u64;
+    type Solution2 = u64;
 
-fn task2(cpu: &DataType) -> Result<ResultType> {
-    for noun in 0..=99 {
-        for verb in 0..=99 {
-            if run_program(cpu.clone(), noun, verb)? == 19690720 {
-                return Ok(100 * noun + verb);
+    const YEAR: u16 = 2019;
+    const DAY: u8 = 2;
+
+    fn parse(input: &str) -> Result<Self> {
+        Ok(Self {
+            cpu: CPU::new(input.parse()?),
+        })
+    }
+
+    fn part1(&self) -> Result<u64> {
+        run_program(self.cpu.clone(), 12, 2)
+    }
+
+    fn part2(&self) -> Result<u64> {
+        for noun in 0..=99 {
+            for verb in 0..=99 {
+                if run_program(self.cpu.clone(), noun, verb)? == 19690720 {
+                    return Ok(100 * noun + verb);
+                }
             }
         }
+        Err(AoCError::BadInput)
     }
-    Err(AoCError::BadInput)
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]

@@ -1,8 +1,4 @@
-const YEAR: u16 = 2024;
-const DAY: u8 = 15;
-
-use aoc::utils::*;
-use aoc::*;
+use aoc::{problem::*, utils::*, *};
 use std::fmt::Display;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -348,56 +344,60 @@ impl Warehouse {
     }
 }
 
-type ResultType = usize;
-type DataType = Warehouse;
-
-fn parse(input: &str) -> Result<DataType> {
-    let (map, moves) = input.split_once("\n\n").ok_or(AoCError::BadInput)?;
-
-    let map: Vec2d<Tile> = map.parse()?;
-
-    let moves = moves
-        .lines()
-        .flat_map(|line| line.chars().map(Direction::try_from))
-        .collect::<Result<Vec<Direction>>>()?;
-
-    let robot = map
-        .iter()
-        .find_map(|(p, t)| if *t == Tile::Robot { Some(p) } else { None })
-        .ok_or(AoCError::BadInput)?;
-
-    Ok(Warehouse { map, robot, moves })
+struct Problem {
+    warehouse: Warehouse,
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    let mut warehouse = data.clone();
+impl AoCProblem for Problem {
+    type Solution1 = usize;
+    type Solution2 = usize;
 
-    for &direction in data.moves.iter() {
-        warehouse.move_robot(direction);
+    const YEAR: u16 = 2024;
+    const DAY: u8 = 15;
+
+    fn parse(input: &str) -> Result<Self> {
+        let (map, moves) = input.split_once("\n\n").ok_or(AoCError::BadInput)?;
+
+        let map: Vec2d<Tile> = map.parse()?;
+
+        let moves = moves
+            .lines()
+            .flat_map(|line| line.chars().map(Direction::try_from))
+            .collect::<Result<Vec<Direction>>>()?;
+
+        let robot = map
+            .iter()
+            .find_map(|(p, t)| if *t == Tile::Robot { Some(p) } else { None })
+            .ok_or(AoCError::BadInput)?;
+
+        Ok(Self {
+            warehouse: Warehouse { map, robot, moves },
+        })
     }
 
-    Ok(warehouse.box_coordinates())
-}
+    fn part1(&self) -> Result<usize> {
+        let mut warehouse = self.warehouse.clone();
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    let mut warehouse = data.expanded();
+        for &direction in self.warehouse.moves.iter() {
+            warehouse.move_robot(direction);
+        }
 
-    for &direction in data.moves.iter() {
-        warehouse.move_robot(direction);
+        Ok(warehouse.box_coordinates())
     }
 
-    Ok(warehouse.box_coordinates())
+    fn part2(&self) -> Result<usize> {
+        let mut warehouse = self.warehouse.expanded();
+
+        for &direction in self.warehouse.moves.iter() {
+            warehouse.move_robot(direction);
+        }
+
+        Ok(warehouse.box_coordinates())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -405,7 +405,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples1() {
+    fn examples1() -> Result<()> {
         let input = r#"########
 #..O.O.#
 ##@.O..#
@@ -417,14 +417,15 @@ mod tests {
 
 <^^>>>vv<v>>v<<"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(2028));
-        assert_eq!(task2, Some(1751));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 2028);
+        assert_eq!(problem.part2()?, 1751);
+
+        Ok(())
     }
 
     #[test]
-    fn examples2() {
+    fn examples2() -> Result<()> {
         let input = r#"##########
 #..O..O.O#
 #......O.#
@@ -447,14 +448,15 @@ vvv<<^>^v^^><<>>><>^<<><^vv^^<>vvv<>><^^v>^>vv<>v<<<<v<^v>^<^^>>>^<v<v
 ^^>vv<^v^v<vv>^<><v<^v>^^^>>>^^vvv^>vvv<>>>^<^>>>>>^<<^v>^vvv<>^<><<v>
 v^^>>><<^^<>>^v^<v^vv<>v^<<>^<^v^v><^<<<><<^<v><v<>vv>>v><v^<vv<>v^<<^"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(10092));
-        assert_eq!(task2, Some(9021));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 10092);
+        assert_eq!(problem.part2()?, 9021);
+
+        Ok(())
     }
 
     #[test]
-    fn examples3() {
+    fn examples3() -> Result<()> {
         let input = r#"#######
 #...#.#
 #.....#
@@ -465,9 +467,10 @@ v^^>>><<^^<>>^v^<v^vv<>v^<<>^<^v^v><^<<<><<^<v><v<>vv>>v><v^<vv<>v^<<^"#;
 
 <vv<<^^<<^^"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(908));
-        assert_eq!(task2, Some(618));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 908);
+        assert_eq!(problem.part2()?, 618);
+
+        Ok(())
     }
 }

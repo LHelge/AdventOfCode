@@ -1,13 +1,7 @@
-const YEAR: u16 = 2024;
-const DAY: u8 = 10;
-
-use aoc::utils::*;
-use aoc::*;
+use aoc::{problem::*, utils::*, *};
 use std::collections::{HashMap, HashSet};
 
 type Trail = Vec<Position>;
-type ResultType = usize;
-type DataType = HashMap<Position, Vec<Trail>>;
 
 fn find_trails(map: &Vec2d<u8>, trail: &mut Trail) -> Vec<Trail> {
     const DIRECTIONS: [Direction; 4] = [
@@ -43,58 +37,64 @@ fn find_trails(map: &Vec2d<u8>, trail: &mut Trail) -> Vec<Trail> {
     trails
 }
 
-fn parse(input: &str) -> Result<DataType> {
-    let map = input
-        .lines()
-        .map(|line| {
-            line.chars()
-                .map(|c| c.to_digit(10).unwrap() as u8)
-                .collect()
-        })
-        .collect();
-    let map = Vec2d::new(map)?;
-
-    let trails = map
-        .iter()
-        .filter_map(|(pos, &tile)| {
-            if tile == 0 {
-                let mut trail = vec![pos];
-                Some((pos, find_trails(&map, &mut trail)))
-            } else {
-                None
-            }
-        })
-        .collect();
-
-    Ok(trails)
+struct Problem {
+    trails: HashMap<Position, Vec<Trail>>,
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    Ok(data
-        .values()
-        .map(|trails| {
-            trails
-                .iter()
-                .map(|trail| *trail.last().unwrap())
-                .collect::<HashSet<Position>>()
-                .len()
-        })
-        .sum())
-}
+impl AoCProblem for Problem {
+    type Solution1 = usize;
+    type Solution2 = usize;
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    Ok(data.values().map(|trails| trails.len()).sum())
+    const YEAR: u16 = 2024;
+    const DAY: u8 = 10;
+
+    fn parse(input: &str) -> Result<Self> {
+        let map = input
+            .lines()
+            .map(|line| {
+                line.chars()
+                    .map(|c| c.to_digit(10).unwrap() as u8)
+                    .collect()
+            })
+            .collect();
+        let map = Vec2d::new(map)?;
+
+        let trails = map
+            .iter()
+            .filter_map(|(pos, &tile)| {
+                if tile == 0 {
+                    let mut trail = vec![pos];
+                    Some((pos, find_trails(&map, &mut trail)))
+                } else {
+                    None
+                }
+            })
+            .collect();
+
+        Ok(Self { trails })
+    }
+
+    fn part1(&self) -> Result<usize> {
+        Ok(self
+            .trails
+            .values()
+            .map(|trails| {
+                trails
+                    .iter()
+                    .map(|trail| *trail.last().unwrap())
+                    .collect::<HashSet<Position>>()
+                    .len()
+            })
+            .sum())
+    }
+
+    fn part2(&self) -> Result<usize> {
+        Ok(self.trails.values().map(|trails| trails.len()).sum())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -102,7 +102,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = r#"89010123
 78121874
 87430965
@@ -112,9 +112,10 @@ mod tests {
 01329801
 10456732"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(36));
-        assert_eq!(task2, Some(81));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 36);
+        assert_eq!(problem.part2()?, 81);
+
+        Ok(())
     }
 }

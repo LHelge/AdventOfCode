@@ -1,11 +1,6 @@
-const YEAR: u16 = 2025;
-const DAY: u8 = 2;
 use std::{ops::RangeInclusive, str::FromStr};
 
-use aoc::{utils::Parser, *};
-
-type ResultType = u64;
-type DataType = Vec<IdRange>;
+use aoc::{problem::*, utils::Parser, *};
 
 trait IdValidator {
     fn is_valid1(&self) -> bool;
@@ -71,27 +66,34 @@ impl IdRange {
     }
 }
 
-fn parse(input: &str) -> Result<DataType> {
-    input.parse_delimited(',')
+struct Problem {
+    ranges: Vec<IdRange>,
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    Ok(data.iter().map(|range| range.sum_invalid1()).sum())
-}
+impl AoCProblem for Problem {
+    type Solution1 = u64;
+    type Solution2 = u64;
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    Ok(data.iter().map(|range| range.sum_invalid2()).sum())
+    const YEAR: u16 = 2025;
+    const DAY: u8 = 2;
+
+    fn parse(input: &str) -> Result<Self> {
+        Ok(Self {
+            ranges: input.parse_delimited(',')?,
+        })
+    }
+
+    fn part1(&self) -> Result<u64> {
+        Ok(self.ranges.iter().map(|range| range.sum_invalid1()).sum())
+    }
+
+    fn part2(&self) -> Result<u64> {
+        Ok(self.ranges.iter().map(|range| range.sum_invalid2()).sum())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -99,12 +101,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = r#"11-22,95-115,998-1012,1188511880-1188511890,222220-222224,1698522-1698528,446443-446449,38593856-38593862,565653-565659,824824821-824824827,2121212118-2121212124"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(1227775554));
-        assert_eq!(task2, Some(4174379265));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 1227775554);
+        assert_eq!(problem.part2()?, 4174379265);
+
+        Ok(())
     }
 }

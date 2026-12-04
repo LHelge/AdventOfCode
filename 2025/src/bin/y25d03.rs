@@ -1,17 +1,4 @@
-const YEAR: u16 = 2025;
-const DAY: u8 = 3;
-
-use aoc::*;
-
-type ResultType = u64;
-type DataType = Vec<Vec<u8>>;
-
-fn parse(input: &str) -> Result<DataType> {
-    Ok(input
-        .lines()
-        .map(|l| l.bytes().map(|c| c - b'0').collect())
-        .collect())
-}
+use aoc::{problem::*, *};
 
 fn get_max_joltage(bank: &[u8], num: usize) -> u64 {
     if num == 0 {
@@ -31,23 +18,41 @@ fn get_max_joltage(bank: &[u8], num: usize) -> u64 {
     joltage
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    Ok(data.iter().map(|bank| get_max_joltage(bank, 2)).sum())
+struct Problem {
+    banks: Vec<Vec<u8>>,
 }
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    Ok(data.iter().map(|bank| get_max_joltage(bank, 12)).sum())
+impl AoCProblem for Problem {
+    type Solution1 = u64;
+    type Solution2 = u64;
+
+    const YEAR: u16 = 2025;
+    const DAY: u8 = 3;
+
+    fn parse(input: &str) -> Result<Self> {
+        Ok(Self {
+            banks: input
+                .lines()
+                .map(|l| l.bytes().map(|c| c - b'0').collect())
+                .collect(),
+        })
+    }
+
+    fn part1(&self) -> Result<u64> {
+        Ok(self.banks.iter().map(|bank| get_max_joltage(bank, 2)).sum())
+    }
+
+    fn part2(&self) -> Result<u64> {
+        Ok(self
+            .banks
+            .iter()
+            .map(|bank| get_max_joltage(bank, 12))
+            .sum())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -55,17 +60,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = r#"987654321111111
 811111111111119
 234234234234278
 818181911112111
 "#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(357));
-        //assert_eq!(task2, None);
-        assert_eq!(task2, Some(3121910778619));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 357);
+        assert_eq!(problem.part2()?, 3121910778619);
+
+        Ok(())
     }
 }

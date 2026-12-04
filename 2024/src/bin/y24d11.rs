@@ -1,11 +1,5 @@
-const YEAR: u16 = 2024;
-const DAY: u8 = 11;
-
-use aoc::*;
+use aoc::{problem::*, *};
 use std::num::ParseIntError;
-
-type ResultType = usize;
-type DataType = Vec<u64>;
 
 #[memoize::memoize]
 fn blink(stone: u64, blinks_left: usize) -> usize {
@@ -30,30 +24,37 @@ fn blink(stone: u64, blinks_left: usize) -> usize {
     }
 }
 
-fn parse(input: &str) -> Result<DataType> {
-    Ok(input
-        .split_whitespace()
-        .map(|s| s.parse())
-        .collect::<std::result::Result<Vec<u64>, ParseIntError>>()?)
+struct Problem {
+    stones: Vec<u64>,
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    Ok(data.iter().map(|&stone| blink(stone, 25)).sum())
-}
+impl AoCProblem for Problem {
+    type Solution1 = usize;
+    type Solution2 = usize;
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    Ok(data.iter().map(|&stone| blink(stone, 75)).sum())
+    const YEAR: u16 = 2024;
+    const DAY: u8 = 11;
+
+    fn parse(input: &str) -> Result<Self> {
+        Ok(Self {
+            stones: input
+                .split_whitespace()
+                .map(|s| s.parse())
+                .collect::<std::result::Result<Vec<u64>, ParseIntError>>()?,
+        })
+    }
+
+    fn part1(&self) -> Result<usize> {
+        Ok(self.stones.iter().map(|&stone| blink(stone, 25)).sum())
+    }
+
+    fn part2(&self) -> Result<usize> {
+        Ok(self.stones.iter().map(|&stone| blink(stone, 75)).sum())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -61,12 +62,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = "125 17";
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(55312));
-        assert_eq!(task2, Some(65601038650482));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 55312);
+        assert_eq!(problem.part2()?, 65601038650482);
+
+        Ok(())
     }
 }

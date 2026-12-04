@@ -1,7 +1,4 @@
-const YEAR: u16 = 2019;
-const DAY: u8 = 3;
-
-use aoc::{utils::*, *};
+use aoc::{problem::*, utils::*, *};
 use std::{
     collections::{HashMap, HashSet},
     str::FromStr,
@@ -137,61 +134,60 @@ impl<'a> Iterator for PositionDistanceIterator<'a> {
     }
 }
 
-type ResultType = u64;
-type DataType = (Wire, Wire);
-
-fn parse(input: &str) -> Result<DataType> {
-    let mut lines = input.lines();
-    let wire1 = lines.next().ok_or(AoCError::BadInput)?.parse()?;
-    let wire2 = lines.next().ok_or(AoCError::BadInput)?.parse()?;
-    Ok((wire1, wire2))
+struct Problem {
+    wire1: Wire,
+    wire2: Wire,
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    let (wire1, wire2) = data;
+impl AoCProblem for Problem {
+    type Solution1 = u64;
+    type Solution2 = u64;
 
-    let wire1_positions: HashSet<Position> = wire1.positions().collect();
+    const YEAR: u16 = 2019;
+    const DAY: u8 = 3;
 
-    wire2
-        .positions()
-        .filter_map(|pos| {
-            if !pos.is_origin() && wire1_positions.contains(&pos) {
-                Some(pos.manhattan())
-            } else {
-                None
-            }
-        })
-        .min()
-        .ok_or(AoCError::BadInput)
-}
+    fn parse(input: &str) -> Result<Self> {
+        let mut lines = input.lines();
+        let wire1 = lines.next().ok_or(AoCError::BadInput)?.parse()?;
+        let wire2 = lines.next().ok_or(AoCError::BadInput)?.parse()?;
+        Ok(Self { wire1, wire2 })
+    }
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    let (wire1, wire2) = data;
+    fn part1(&self) -> Result<u64> {
+        let wire1_positions: HashSet<Position> = self.wire1.positions().collect();
 
-    let wire1_positions: HashMap<Position, u64> = wire1.positions_distance().collect();
+        self.wire2
+            .positions()
+            .filter_map(|pos| {
+                if !pos.is_origin() && wire1_positions.contains(&pos) {
+                    Some(pos.manhattan())
+                } else {
+                    None
+                }
+            })
+            .min()
+            .ok_or(AoCError::BadInput)
+    }
 
-    wire2
-        .positions_distance()
-        .filter_map(|(pos2, dist2)| {
-            if pos2.is_origin() {
-                return None;
-            }
+    fn part2(&self) -> Result<u64> {
+        let wire1_positions: HashMap<Position, u64> = self.wire1.positions_distance().collect();
 
-            wire1_positions.get(&pos2).map(|dist1| dist1 + dist2)
-        })
-        .min()
-        .ok_or(AoCError::BadInput)
+        self.wire2
+            .positions_distance()
+            .filter_map(|(pos2, dist2)| {
+                if pos2.is_origin() {
+                    return None;
+                }
+
+                wire1_positions.get(&pos2).map(|dist1| dist1 + dist2)
+            })
+            .min()
+            .ok_or(AoCError::BadInput)
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -199,35 +195,38 @@ mod tests {
     use super::*;
 
     #[test]
-    fn example1() {
+    fn example1() -> Result<()> {
         let input = r#"R8,U5,L5,D3
 U7,R6,D4,L4"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(6));
-        assert_eq!(task2, Some(30));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 6);
+        assert_eq!(problem.part2()?, 30);
+
+        Ok(())
     }
 
     #[test]
-    fn example2() {
+    fn example2() -> Result<()> {
         let input = r#"R75,D30,R83,U83,L12,D49,R71,U7,L72
 U62,R66,U55,R34,D71,R55,D58,R83"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(159));
-        assert_eq!(task2, Some(610));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 159);
+        assert_eq!(problem.part2()?, 610);
+
+        Ok(())
     }
 
     #[test]
-    fn example3() {
+    fn example3() -> Result<()> {
         let input = r#"R98,U47,R26,D63,R33,U87,L62,D20,R33,U53,R51
 U98,R91,D20,R16,D67,R40,U7,R15,U6,R7"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(135));
-        assert_eq!(task2, Some(410));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 135);
+        assert_eq!(problem.part2()?, 410);
+
+        Ok(())
     }
 }

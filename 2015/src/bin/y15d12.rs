@@ -1,8 +1,6 @@
-const YEAR: u16 = 2015;
-const DAY: u8 = 12;
 use std::collections::HashMap;
 
-use aoc::*;
+use aoc::{problem::*, *};
 
 #[derive(Debug)]
 enum JsonToken {
@@ -144,9 +142,6 @@ impl Scanner {
     }
 }
 
-type ResultType = i64;
-type DataType<'a> = JsonValue;
-
 fn parse_array(tokens: &mut impl Iterator<Item = JsonToken>) -> Result<JsonValue> {
     let mut array = Vec::new();
 
@@ -196,33 +191,40 @@ fn parse_object(tokens: &mut impl Iterator<Item = JsonToken>) -> Result<JsonValu
     Ok(JsonValue::Object(object))
 }
 
-fn parse(input: &str) -> Result<DataType<'_>> {
-    let mut tokens = Scanner::new(input).tokens()?.into_iter();
-
-    Ok(match tokens.next() {
-        Some(JsonToken::LeftBrace) => parse_object(&mut tokens)?,
-        Some(JsonToken::LeftSquareBrace) => parse_array(&mut tokens)?,
-        _ => Err(AoCError::BadInput)?,
-    })
+struct Problem {
+    document: JsonValue,
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    Ok(data.sum())
-}
+impl AoCProblem for Problem {
+    type Solution1 = i64;
+    type Solution2 = i64;
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    Ok(data.sum_non_red())
+    const YEAR: u16 = 2015;
+    const DAY: u8 = 12;
+
+    fn parse(input: &str) -> Result<Self> {
+        let mut tokens = Scanner::new(input).tokens()?.into_iter();
+
+        let document = match tokens.next() {
+            Some(JsonToken::LeftBrace) => parse_object(&mut tokens)?,
+            Some(JsonToken::LeftSquareBrace) => parse_array(&mut tokens)?,
+            _ => Err(AoCError::BadInput)?,
+        };
+
+        Ok(Self { document })
+    }
+
+    fn part1(&self) -> Result<i64> {
+        Ok(self.document.sum())
+    }
+
+    fn part2(&self) -> Result<i64> {
+        Ok(self.document.sum_non_red())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType<'_>>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -230,52 +232,29 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples1() {
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
+    fn examples1() -> Result<()> {
+        assert_eq!(Problem::parse("[1,2,3]")?.part1()?, 6);
+        assert_eq!(Problem::parse(r#"{"a":2,"b":4}"#)?.part1()?, 6);
+        assert_eq!(Problem::parse(r#"[[[3]]]"#)?.part1()?, 3);
+        assert_eq!(Problem::parse(r#"{"a":{"b":4},"c":-1}"#)?.part1()?, 3);
+        assert_eq!(Problem::parse(r#"{"a":[-1,1]}"#)?.part1()?, 0);
+        assert_eq!(Problem::parse(r#"[-1,{"a":1}]"#)?.part1()?, 0);
+        assert_eq!(Problem::parse(r#"[]"#)?.part1()?, 0);
+        assert_eq!(Problem::parse(r#"{}"#)?.part1()?, 0);
 
-        let (task1, _) = solution.solve_for_test("[1,2,3]").unwrap();
-        assert_eq!(task1, Some(6));
-
-        let (task1, _) = solution.solve_for_test(r#"{"a":2,"b":4}"#).unwrap();
-        assert_eq!(task1, Some(6));
-
-        let (task1, _) = solution.solve_for_test(r#"[[[3]]]"#).unwrap();
-        assert_eq!(task1, Some(3));
-
-        let (task1, _) = solution.solve_for_test(r#"{"a":{"b":4},"c":-1}"#).unwrap();
-        assert_eq!(task1, Some(3));
-
-        let (task1, _) = solution.solve_for_test(r#"{"a":[-1,1]}"#).unwrap();
-        assert_eq!(task1, Some(0));
-
-        let (task1, _) = solution.solve_for_test(r#"[-1,{"a":1}]"#).unwrap();
-        assert_eq!(task1, Some(0));
-
-        let (task1, _) = solution.solve_for_test(r#"[]"#).unwrap();
-        assert_eq!(task1, Some(0));
-
-        let (task1, _) = solution.solve_for_test(r#"{}"#).unwrap();
-        assert_eq!(task1, Some(0));
+        Ok(())
     }
 
     #[test]
-    fn examples2() {
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
+    fn examples2() -> Result<()> {
+        assert_eq!(Problem::parse("[1,2,3]")?.part2()?, 6);
+        assert_eq!(Problem::parse(r#"[1,{"c":"red","b":2},3]"#)?.part2()?, 4);
+        assert_eq!(
+            Problem::parse(r#"{"d":"red","e":[1,2,3,4],"f":5}"#)?.part2()?,
+            0
+        );
+        assert_eq!(Problem::parse(r#"[1,"red",5]"#)?.part2()?, 6);
 
-        let (_, task2) = solution.solve_for_test("[1,2,3]").unwrap();
-        assert_eq!(task2, Some(6));
-
-        let (_, task2) = solution
-            .solve_for_test(r#"[1,{"c":"red","b":2},3]"#)
-            .unwrap();
-        assert_eq!(task2, Some(4));
-
-        let (_, task2) = solution
-            .solve_for_test(r#"{"d":"red","e":[1,2,3,4],"f":5}"#)
-            .unwrap();
-        assert_eq!(task2, Some(0));
-
-        let (_, task2) = solution.solve_for_test(r#"[1,"red",5]"#).unwrap();
-        assert_eq!(task2, Some(6));
+        Ok(())
     }
 }

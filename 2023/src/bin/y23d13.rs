@@ -1,7 +1,4 @@
-const YEAR: u16 = 2023;
-const DAY: u8 = 13;
-
-use aoc::{utils::*, *};
+use aoc::{problem::*, utils::*, *};
 use nom::Parser as _;
 use nom::{
     IResult,
@@ -140,49 +137,52 @@ fn pattern(input: &str) -> IResult<&str, Pattern> {
     Ok((input, Pattern::new(original)))
 }
 
-type ResultType = usize;
-type DataType = Vec<Pattern>;
-
-fn parse(input: &str) -> Result<DataType> {
-    let (_, patterns) = separated_list1(many1(line_ending), pattern)
-        .parse(input)
-        .map_err(|_| AoCError::BadInput)?;
-    Ok(patterns)
+struct Problem {
+    patterns: Vec<Pattern>,
 }
 
-fn task1(data: &DataType) -> Result<ResultType> {
-    Ok(data
-        .iter()
-        .map(|p| match p.find_reflections().first() {
-            Some(Reflection::Vertical(i)) => *i,
-            Some(Reflection::Horizontal(i)) => i * 100,
-            _ => panic!("No reflection found in pattern: \n{}", p),
-        })
-        .sum())
-}
+impl AoCProblem for Problem {
+    type Solution1 = usize;
+    type Solution2 = usize;
 
-fn task2(data: &DataType) -> Result<ResultType> {
-    let mut data = data.clone();
+    const YEAR: u16 = 2023;
+    const DAY: u8 = 13;
 
-    Ok(data
-        .iter_mut()
-        .map(|p| match p.find_alternate_reflection() {
-            Some(Reflection::Vertical(i)) => i,
-            Some(Reflection::Horizontal(i)) => i * 100,
-            _ => panic!("No reflection found in pattern: \n{}", p),
-        })
-        .sum())
+    fn parse(input: &str) -> Result<Self> {
+        let (_, patterns) = separated_list1(many1(line_ending), pattern)
+            .parse(input)
+            .map_err(|_| AoCError::BadInput)?;
+        Ok(Self { patterns })
+    }
+
+    fn part1(&self) -> Result<usize> {
+        Ok(self
+            .patterns
+            .iter()
+            .map(|p| match p.find_reflections().first() {
+                Some(Reflection::Vertical(i)) => *i,
+                Some(Reflection::Horizontal(i)) => i * 100,
+                _ => panic!("No reflection found in pattern: \n{}", p),
+            })
+            .sum())
+    }
+
+    fn part2(&self) -> Result<usize> {
+        let mut patterns = self.patterns.clone();
+
+        Ok(patterns
+            .iter_mut()
+            .map(|p| match p.find_alternate_reflection() {
+                Some(Reflection::Vertical(i)) => i,
+                Some(Reflection::Horizontal(i)) => i * 100,
+                _ => panic!("No reflection found in pattern: \n{}", p),
+            })
+            .sum())
+    }
 }
 
 fn main() -> Result<()> {
-    let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-    solution.solve_for_answer(YEAR, DAY)?;
-
-    println!("Advent of Code {YEAR} day {DAY}");
-    println!("-------------------------");
-    println!("{solution}");
-
-    Ok(())
+    Problem::run()
 }
 
 #[cfg(test)]
@@ -190,7 +190,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn examples() {
+    fn examples() -> Result<()> {
         let input = r#"#.##..##.
 ..#.##.#.
 ##......#
@@ -207,9 +207,10 @@ mod tests {
 ..##..###
 #....#..#"#;
 
-        let mut solution = Solution::<ResultType, DataType>::new(&parse, &task1, &task2);
-        let (task1, task2) = solution.solve_for_test(input).unwrap();
-        assert_eq!(task1, Some(405));
-        assert_eq!(task2, Some(400));
+        let problem = Problem::parse(input)?;
+        assert_eq!(problem.part1()?, 405);
+        assert_eq!(problem.part2()?, 400);
+
+        Ok(())
     }
 }
