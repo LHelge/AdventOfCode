@@ -54,7 +54,7 @@ impl<T: Display> Display for SolveResult<T> {
         match self {
             SolveResult::Unsolved => write!(f, "Not solved yet"),
             SolveResult::Solved(res, dur) => {
-                write!(f, "{res} in ({:.2} ms)", dur.as_secs_f64() * 1000.0)
+                write!(f, "{res} in {:.2} ms", dur.as_secs_f64() * 1000.0)
             }
             SolveResult::Error(e) => write!(f, "Error: {e}"),
         }
@@ -72,7 +72,7 @@ impl<T: Display, U: Display> Display for Solution<T, U> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         writeln!(f, "Advent of Code {} solution", self.date)?;
         writeln!(f, "--------------------------------")?;
-        writeln!(f, "Parse: ({:.2} ms)", self.parse.as_secs_f64() * 1000.0)?;
+        writeln!(f, "Parsed in {:.2} ms", self.parse.as_secs_f64() * 1000.0)?;
         writeln!(f, "Task 1: {}", self.task1)?;
         writeln!(f, "Task 2: {}", self.task2)
     }
