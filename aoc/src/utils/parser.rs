@@ -14,6 +14,11 @@ pub trait Parser {
     where
         T: FromStr,
         T::Err: Into<AoCError>;
+
+    fn parse_chars<T>(&self) -> Result<Vec<T>>
+    where
+        T: TryFrom<char>,
+        T::Error: Into<AoCError>;
 }
 
 impl Parser for str {
@@ -44,6 +49,16 @@ impl Parser for str {
     {
         self.lines()
             .map(|s| s.parse().map_err(Into::into))
+            .collect()
+    }
+
+    fn parse_chars<T>(&self) -> Result<Vec<T>>
+    where
+        T: TryFrom<char>,
+        T::Error: Into<AoCError>,
+    {
+        self.chars()
+            .map(|c| c.try_into().map_err(Into::into))
             .collect()
     }
 }
