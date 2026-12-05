@@ -5,3 +5,4 @@ For [AoC 2026](https://adventofcode.com/2026/) the number of problems has been r
 - [Day 2](src/bin/y26d02.rs) - [Fulminating Farmland](https://adventofcode.com/2026/day/2)
 - [Day 3](src/bin/y26d03.rs) - [Foggy Forest](https://adventofcode.com/2026/day/3)
 - [Day 4](src/bin/y26d04.rs) - [Perilous Pier](https://adventofcode.com/2026/day/4)
+- [Day 5](src/bin/y26d05.rs) - [Rhythmic Factory](https://adventofcode.com/2026/day/5)
