@@ -1,9 +1,6 @@
-use std::{
-    collections::{HashMap, HashSet},
-    str::FromStr,
-};
-
 use aoc::{problem::*, utils::*, *};
+use nalgebra::DMatrix;
+use std::{collections::HashMap, str::FromStr};
 
 #[derive(Debug, Clone)]
 enum Location {
@@ -37,88 +34,93 @@ impl FromStr for Location {
     }
 }
 
+struct Statement {
+    subject: String,
+    location: Location,
+}
+
+impl FromStr for Statement {
+    type Err = AoCError;
+
+    fn from_str(s: &str) -> std::prelude::v1::Result<Self, Self::Err> {
+        let (subject, location) = s.split_once(" is ").ok_or(AoCError::BadInput)?;
+        let subject = subject.to_owned();
+        let location = location.parse()?;
+
+        Ok(Statement { subject, location })
+    }
+}
+
 struct Problem {
-    locations: HashMap<String, Vec<Location>>,
+    statements: Vec<Statement>,
 }
 
 impl Problem {
-    fn get_position(&self, id: &str) -> Option<Position> {
-        let mut visited = HashSet::new();
-        self.resolve(id, &mut visited)
-    }
+    fn columns(&self) -> HashMap<String, usize> {
+        let mut cols: HashMap<String, usize> = HashMap::new();
+        let mut add = |name: &str| {
+            let next = cols.len();
+            cols.entry(name.to_owned()).or_insert(next);
+        };
 
-    fn resolve(&self, id: &str, visited: &mut HashSet<String>) -> Option<Position> {
-        if !visited.insert(id.to_owned()) {
-            return None;
+        for statement in self.statements.iter() {
+            add(&statement.subject);
+
+            match &statement.location {
+                Location::Between(a, b) => {
+                    add(a);
+                    add(b);
+                }
+                Location::Relative(a, _) => add(a),
+                Location::Absolute(_) => (),
+            }
         }
 
-        let pos = self
-            .absolute(id)
-            .or_else(|| self.relative(id, visited))
-            .or_else(|| self.between(id, visited))
-            .or_else(|| self.inverse_relative(id, visited))
-            .or_else(|| self.extrapolate_between(id, visited));
-
-        visited.remove(id);
-        pos
+        cols
     }
 
-    fn absolute(&self, id: &str) -> Option<Position> {
-        self.locations.get(id)?.iter().find_map(|loc| match loc {
-            Location::Absolute(p) => Some(*p),
-            _ => None,
-        })
-    }
+    fn get_position(&self, id: &str) -> Option<Position> {
+        let cols = self.columns();
 
-    fn relative(&self, id: &str, visited: &mut HashSet<String>) -> Option<Position> {
-        self.locations.get(id)?.iter().find_map(|loc| match loc {
-            Location::Relative(other_id, d) => {
-                let other = self.resolve(other_id, visited)?;
-                Some(other + *d)
+        let mut a = DMatrix::<f64>::zeros(self.statements.len(), cols.len());
+        let mut b = DMatrix::<f64>::zeros(self.statements.len(), 2);
+
+        for (row, statement) in self.statements.iter().enumerate() {
+            let s_col = *cols.get(&statement.subject).unwrap();
+
+            match &statement.location {
+                Location::Absolute(p) => {
+                    a[(row, s_col)] += 1.0;
+                    b[(row, 0)] = p.x as f64;
+                    b[(row, 1)] = p.y as f64;
+                }
+                Location::Relative(o, d) => {
+                    let o_col = *cols.get(o).unwrap();
+
+                    a[(row, s_col)] += 1.0;
+                    a[(row, o_col)] -= 1.0;
+                    b[(row, 0)] = d.dx as f64;
+                    b[(row, 1)] = d.dy as f64;
+                }
+                Location::Between(b1, b2) => {
+                    let b1_col = *cols.get(b1).unwrap();
+                    let b2_col = *cols.get(b2).unwrap();
+
+                    a[(row, s_col)] += 2.0;
+                    a[(row, b1_col)] -= 1.0;
+                    a[(row, b2_col)] -= 1.0;
+                }
             }
-            _ => None,
-        })
-    }
+        }
 
-    fn between(&self, id: &str, visited: &mut HashSet<String>) -> Option<Position> {
-        self.locations.get(id)?.iter().find_map(|loc| match loc {
-            Location::Between(id1, id2) => {
-                let p1 = self.resolve(id1, visited)?;
-                let p2 = self.resolve(id2, visited)?;
-                Some(p1 + (p2 - p1) / 2)
-            }
-            _ => None,
-        })
-    }
+        let svd = a.svd(true, true);
+        let p = svd.solve(&b, 1e-6).unwrap();
 
-    fn statements(&self) -> impl Iterator<Item = (&str, &Location)> + '_ {
-        self.locations
-            .iter()
-            .flat_map(|(subject, locs)| locs.iter().map(move |loc| (subject.as_str(), loc)))
-    }
+        let col = *cols.get(id).unwrap();
 
-    // "S is d from id"  ->  id = S - d
-    fn inverse_relative(&self, id: &str, visited: &mut HashSet<String>) -> Option<Position> {
-        self.statements().find_map(|(subject, loc)| match loc {
-            Location::Relative(base, d) if base == id => Some(self.resolve(subject, visited)? - *d),
-            _ => None,
-        })
-    }
+        let pos = Position::new(p[(col, 0)].round() as usize, p[(col, 1)].round() as usize);
 
-    // "M is between id and O"  ->  id = M + (M - O)
-    fn extrapolate_between(&self, id: &str, visited: &mut HashSet<String>) -> Option<Position> {
-        self.statements().find_map(|(mid_id, loc)| {
-            let other = match loc {
-                Location::Between(a, b) if a == id => b,
-                Location::Between(a, b) if b == id => a,
-                _ => return None,
-            };
-
-            let mid = self.resolve(mid_id, visited)?;
-            let o = self.resolve(other, visited)?;
-
-            Some(mid + (mid - o))
-        })
+        Some(pos)
     }
 }
 
@@ -130,16 +132,9 @@ impl AoCProblem for Problem {
     const DAY: u8 = 7;
 
     fn parse(input: &str) -> Result<Self> {
-        let mut locations: HashMap<String, Vec<Location>> = HashMap::new();
+        let statements = input.parse_lines()?;
 
-        for line in input.lines() {
-            let (id, location) = line.split_once(" is ").unwrap();
-
-            let entry = locations.entry(id.to_owned()).or_default();
-            entry.push(location.parse()?);
-        }
-
-        Ok(Problem { locations })
+        Ok(Problem { statements })
     }
 
     fn part1(&self) -> Result<Self::Solution1> {
