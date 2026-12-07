@@ -51,27 +51,23 @@ impl FromStr for Statement {
     }
 }
 
-struct Problem {
-    statements: Vec<Statement>,
-}
+struct Cols<'a>(HashMap<&'a str, usize>);
 
-impl Problem {
-    fn columns(&self) -> HashMap<String, usize> {
-        let mut cols: HashMap<String, usize> = HashMap::new();
-        let mut add = |name: &str| {
-            let next = cols.len();
-            cols.entry(name.to_owned()).or_insert(next);
-        };
+impl<'a> Cols<'a> {
+    fn build(statements: &'a [Statement]) -> Self {
+        let mut cols = Cols(HashMap::new());
 
-        for statement in self.statements.iter() {
-            add(&statement.subject);
+        for statement in statements {
+            cols.insert(&statement.subject);
 
             match &statement.location {
                 Location::Between(a, b) => {
-                    add(a);
-                    add(b);
+                    cols.insert(a);
+                    cols.insert(b);
                 }
-                Location::Relative(a, _) => add(a),
+                Location::Relative(a, _) => {
+                    cols.insert(a);
+                }
                 Location::Absolute(_) => (),
             }
         }
@@ -79,14 +75,33 @@ impl Problem {
         cols
     }
 
+    fn insert(&mut self, id: &'a str) {
+        let next = self.0.len();
+        self.0.entry(id).or_insert(next);
+    }
+
+    fn get(&self, id: &str) -> Option<usize> {
+        self.0.get(id).copied()
+    }
+
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+}
+
+struct Problem {
+    statements: Vec<Statement>,
+}
+
+impl Problem {
     fn get_position(&self, id: &str) -> Option<Position> {
-        let cols = self.columns();
+        let cols = Cols::build(&self.statements);
 
         let mut a = DMatrix::<f64>::zeros(self.statements.len(), cols.len());
         let mut b = DMatrix::<f64>::zeros(self.statements.len(), 2);
 
         for (row, statement) in self.statements.iter().enumerate() {
-            let s_col = *cols.get(&statement.subject).unwrap();
+            let s_col = cols.get(&statement.subject)?;
 
             match &statement.location {
                 Location::Absolute(p) => {
@@ -95,7 +110,7 @@ impl Problem {
                     b[(row, 1)] = p.y as f64;
                 }
                 Location::Relative(o, d) => {
-                    let o_col = *cols.get(o).unwrap();
+                    let o_col = cols.get(o)?;
 
                     a[(row, s_col)] += 1.0;
                     a[(row, o_col)] -= 1.0;
@@ -103,8 +118,8 @@ impl Problem {
                     b[(row, 1)] = d.dy as f64;
                 }
                 Location::Between(b1, b2) => {
-                    let b1_col = *cols.get(b1).unwrap();
-                    let b2_col = *cols.get(b2).unwrap();
+                    let b1_col = cols.get(b1)?;
+                    let b2_col = cols.get(b2)?;
 
                     a[(row, s_col)] += 2.0;
                     a[(row, b1_col)] -= 1.0;
@@ -114,9 +129,9 @@ impl Problem {
         }
 
         let svd = a.svd(true, true);
-        let p = svd.solve(&b, 1e-6).unwrap();
+        let p = svd.solve(&b, 1e-6).ok()?;
 
-        let col = *cols.get(id).unwrap();
+        let col = cols.get(id)?;
 
         let pos = Position::new(p[(col, 0)].round() as usize, p[(col, 1)].round() as usize);
 
