@@ -1,5 +1,8 @@
 use super::Direction;
-use std::ops::{Div, Mul};
+use std::{
+    fmt::Display,
+    ops::{Div, Mul},
+};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Distance {
@@ -34,6 +37,12 @@ impl Div<isize> for Distance {
             dx: self.dx / rhs,
             dy: self.dy / rhs,
         }
+    }
+}
+
+impl Display for Distance {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{},{}", self.dx, self.dy)
     }
 }
 
