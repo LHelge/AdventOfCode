@@ -1,5 +1,5 @@
 use super::Direction;
-use std::ops::Mul;
+use std::ops::{Div, Mul};
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
 pub struct Distance {
@@ -23,6 +23,17 @@ impl Mul<usize> for Distance {
 
     fn mul(self, rhs: usize) -> Self {
         self * rhs as isize
+    }
+}
+
+impl Div<isize> for Distance {
+    type Output = Self;
+
+    fn div(self, rhs: isize) -> Self::Output {
+        Self {
+            dx: self.dx / rhs,
+            dy: self.dy / rhs,
+        }
     }
 }
 

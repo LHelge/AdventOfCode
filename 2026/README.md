@@ -7,3 +7,4 @@ For [AoC 2026](https://adventofcode.com/2026/) the number of problems has been r
 - [Day 4](src/bin/y26d04.rs) - [Perilous Pier](https://adventofcode.com/2026/day/4)
 - [Day 5](src/bin/y26d05.rs) - [Rhythmic Factory](https://adventofcode.com/2026/day/5)
 - [Day 6](src/bin/y26d06.rs) - [Obscured Airfield](https://adventofcode.com/2026/day/6)
+- [Day 7](src/bin/y26d07.rs) - [Lava Flows](https://adventofcode.com/2026/day/7)
