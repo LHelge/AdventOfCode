@@ -2,6 +2,25 @@ use crate::AoCError;
 use strum::EnumIter;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, EnumIter, Hash)]
+pub enum SimpleDirection {
+    North,
+    East,
+    South,
+    West,
+}
+
+impl SimpleDirection {
+    pub fn oposite(&self) -> Self {
+        match self {
+            Self::North => Self::South,
+            Self::South => Self::North,
+            Self::East => Self::West,
+            Self::West => Self::East,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, EnumIter, Hash)]
 pub enum Direction {
     North,
     NorthEast,

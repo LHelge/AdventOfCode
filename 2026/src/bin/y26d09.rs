@@ -1,11 +1,73 @@
-use std::fmt::Display;
+use aoc::{
+    problem::*,
+    utils::{Position, SimpleDirection as Dir, Vec2d},
+    *,
+};
+use std::{collections::HashSet, fmt::Display};
 
-use aoc::{problem::*, utils::*, *};
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Node {
+    Trace(Trace),
+    Obstruct,
+    Damage,
+}
+
+impl TryFrom<char> for Node {
+    type Error = AoCError;
+
+    fn try_from(value: char) -> std::prelude::v1::Result<Self, Self::Error> {
+        match value {
+            '#' => Ok(Node::Obstruct),
+            '.' => Ok(Node::Damage),
+            '|' => Ok(Node::Trace(Trace::Vertical)),
+            '-' => Ok(Node::Trace(Trace::Horizontal)),
+            'F' => Ok(Node::Trace(Trace::CornerSE)),
+            '7' => Ok(Node::Trace(Trace::CornerSW)),
+            'L' => Ok(Node::Trace(Trace::CornerNE)),
+            'J' => Ok(Node::Trace(Trace::CornerNW)),
+            c => Err(AoCError::UnexpectedCharacter(c)),
+        }
+    }
+}
+
+impl Display for Node {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Node::Obstruct => write!(f, "█"),
+            Node::Damage => write!(f, "░"),
+            Node::Trace(Trace::Vertical) => write!(f, "│"),
+            Node::Trace(Trace::Horizontal) => write!(f, "─"),
+            Node::Trace(Trace::CornerSE) => write!(f, "╭"),
+            Node::Trace(Trace::CornerSW) => write!(f, "╮"),
+            Node::Trace(Trace::CornerNE) => write!(f, "╰"),
+            Node::Trace(Trace::CornerNW) => write!(f, "╯"),
+        }
+    }
+}
+
+impl Node {
+    fn print_time(&self) -> usize {
+        match self {
+            Node::Damage => 0,
+            Node::Obstruct => 0,
+            Node::Trace(t) => t.print_time(),
+        }
+    }
+
+    /// None => Uncertain
+    /// Some(true) => Connection
+    /// Some(false) => No connection
+    fn connects(&self, dir: Dir) -> Option<bool> {
+        match self {
+            Node::Damage => None,
+            Node::Obstruct => Some(false),
+            Node::Trace(t) => Some(t.connections().contains(&dir)),
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Trace {
-    Obstruction,
-    Damage,
     Vertical,
     Horizontal,
     CornerSE,
@@ -14,44 +76,9 @@ enum Trace {
     CornerNW,
 }
 
-impl TryFrom<char> for Trace {
-    type Error = AoCError;
-
-    fn try_from(value: char) -> std::prelude::v1::Result<Self, Self::Error> {
-        match value {
-            '#' => Ok(Trace::Obstruction),
-            '.' => Ok(Trace::Damage),
-            '|' => Ok(Trace::Vertical),
-            '-' => Ok(Trace::Horizontal),
-            'F' => Ok(Trace::CornerSE),
-            '7' => Ok(Trace::CornerSW),
-            'L' => Ok(Trace::CornerNE),
-            'J' => Ok(Trace::CornerNW),
-            c => Err(AoCError::UnexpectedCharacter(c)),
-        }
-    }
-}
-
-impl Display for Trace {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Trace::Obstruction => write!(f, "█"),
-            Trace::Damage => write!(f, "░"),
-            Trace::Vertical => write!(f, "│"),
-            Trace::Horizontal => write!(f, "─"),
-            Trace::CornerSE => write!(f, "╭"),
-            Trace::CornerSW => write!(f, "╮"),
-            Trace::CornerNE => write!(f, "╰"),
-            Trace::CornerNW => write!(f, "╯"),
-        }
-    }
-}
-
 impl Trace {
     fn print_time(&self) -> usize {
         match self {
-            Trace::Obstruction => 0,
-            Trace::Damage => 0,
             Trace::Vertical => 2,
             Trace::Horizontal => 3,
             Trace::CornerSE => 5,
@@ -61,48 +88,56 @@ impl Trace {
         }
     }
 
-    /// Known connect -> Some(true)
-    /// Known not connect => Some(false)
-    /// Unknown -> None
-    fn connects(&self, dir: Direction) -> Option<bool> {
-        match (self, dir) {
-            // Vertical
-            (Trace::Vertical, Direction::North) => Some(true),
-            (Trace::Vertical, Direction::South) => Some(true),
-            (Trace::Vertical, Direction::East) => Some(false),
-            (Trace::Vertical, Direction::West) => Some(false),
-
-            // Horizontal
-            (Trace::Horizontal, Direction::East) => Some(true),
-            (Trace::Horizontal, Direction::West) => Some(true),
-            (Trace::Horizontal, Direction::North) => Some(false),
-            (Trace::Horizontal, Direction::South) => Some(false),
-
-            // Corner South East
-            (Trace::CornerSE, Direction::South) => Some(true),
-            (Trace::CornerSE, Direction::East) => Some(true),
-            (Trace::CornerSE, Direction::North) => Some(false),
-            (Trace::CornerSE, Direction::West) => Some(false),
-
-            // Corner South West
-            (Trace::CornerSW, Direction::South) => Some(true),
-            (Trace::CornerSW, Direction::West) => Some(true),
-            (Trace::CornerSW, Direction::North) => Some(false),
-            (Trace::CornerSW, Direction::East) => Some(false),
-
-            (Trace::CornerNE, Direction::North) => Some(true),
-            (Trace::CornerNE, Direction::East) => Some(true),
-            (Trace::CornerNE, Direction::South) => Some(false),
-            (Trace::CornerNE, Direction::West) => Some(false),
-
-            (Trace::CornerNW, Direction::North) => Some(true),
-            (Trace::CornerNW, Direction::West) => Some(true),
-            (Trace::CornerNW, Direction::South) => Some(false),
-            (Trace::CornerNW, Direction::East) => Some(false),
-
-            (Trace::Obstruction, _) => Some(false),
-            _ => None,
+    fn connections(&self) -> [Dir; 2] {
+        match self {
+            Trace::Vertical => [Dir::North, Dir::South],
+            Trace::Horizontal => [Dir::East, Dir::West],
+            Trace::CornerSE => [Dir::South, Dir::East],
+            Trace::CornerSW => [Dir::South, Dir::West],
+            Trace::CornerNE => [Dir::North, Dir::East],
+            Trace::CornerNW => [Dir::North, Dir::West],
         }
+    }
+
+    fn allowed(north: Node, south: Node, east: Node, west: Node) -> Vec<Trace> {
+        let mut allowed = Vec::with_capacity(6);
+
+        let north = north.connects(Dir::South);
+        let south = south.connects(Dir::North);
+        let east = east.connects(Dir::West);
+        let west = west.connects(Dir::East);
+
+        if north != Some(true) && east != Some(true) && south != Some(false) && west != Some(false)
+        {
+            allowed.push(Trace::CornerSW);
+        }
+
+        if north != Some(false) && east != Some(true) && south != Some(true) && west != Some(false)
+        {
+            allowed.push(Trace::CornerNW);
+        }
+
+        if north != Some(false) && east != Some(false) && south != Some(true) && west != Some(true)
+        {
+            allowed.push(Trace::CornerNE);
+        }
+
+        if north != Some(true) && east != Some(false) && south != Some(false) && west != Some(true)
+        {
+            allowed.push(Trace::CornerSE);
+        }
+
+        if north != Some(true) && east != Some(false) && south != Some(true) && west != Some(false)
+        {
+            allowed.push(Trace::Horizontal);
+        }
+
+        if north != Some(false) && east != Some(true) && south != Some(false) && west != Some(true)
+        {
+            allowed.push(Trace::Vertical);
+        }
+
+        allowed
     }
 }
 
@@ -117,99 +152,160 @@ impl PositionFactor for Position {
 }
 
 #[derive(Debug, Clone)]
-struct Pcb(Vec2d<Trace>);
+struct Pcb {
+    grid: Vec2d<Node>,
+    unobstructed: usize,
+}
 
 impl Display for Pcb {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
+        write!(f, "{}", self.grid)
     }
+}
+
+enum Walk {
+    Open,
+    Closed(usize),
+    Broken,
 }
 
 impl Pcb {
     fn print_time(&self) -> usize {
-        self.0
+        self.grid
             .iter()
             .map(|(p, t)| p.position_factor() * t.print_time())
             .sum()
     }
 
-    fn fix(&mut self) {
+    fn node(&self, pos: Position) -> Node {
+        // regard outside as obstructed
+        *self.grid.get(pos).unwrap_or(&Node::Obstruct)
+    }
+
+    fn allowed(&self, pos: Position) -> Vec<Trace> {
+        let north = self.node(pos + Dir::North);
+        let south = self.node(pos + Dir::South);
+        let east = self.node(pos + Dir::East);
+        let west = self.node(pos + Dir::West);
+        Trace::allowed(north, south, east, west)
+    }
+
+    fn walk(&self, start: Position, mut dir: Dir, visited: &mut HashSet<Position>) -> Walk {
+        let mut curr = start;
+        let mut cells = 1;
+
         loop {
-            let mut mods: Vec<(Position, Trace)> = vec![];
+            let next = curr + dir;
 
-            for (p, &t) in self.0.iter() {
-                if t == Trace::Damage {
-                    // Check lllblocks around
-                    // Outside == Some(false)
-                    // Inside (connects) = Some(true)
-                    // Inside (not connects) => Some(false),
-                    // Inside (unknown) => None
-                    let north = if let Some(t) = self.0.get(p + Direction::North) {
-                        t.connects(Direction::South)
-                    } else {
-                        Some(false)
-                    };
-
-                    let east = if let Some(t) = self.0.get(p + Direction::East) {
-                        t.connects(Direction::West)
-                    } else {
-                        Some(false)
-                    };
-
-                    let south = if let Some(t) = self.0.get(p + Direction::South) {
-                        t.connects(Direction::North)
-                    } else {
-                        Some(false)
-                    };
-
-                    let west = if let Some(t) = self.0.get(p + Direction::West) {
-                        t.connects(Direction::East)
-                    } else {
-                        Some(false)
-                    };
-
-                    //println!("{p}: {north:?}, {east:?}, {south:?}, {west:?}");
-
-                    let new = match (north, east, south, west) {
-                        (_, _, Some(false), Some(false)) => Some(Trace::CornerNE),
-                        (Some(false), _, _, Some(false)) => Some(Trace::CornerSE),
-                        (Some(false), Some(false), _, _) => Some(Trace::CornerSW),
-                        (_, Some(false), Some(false), _) => Some(Trace::CornerNW),
-
-                        (Some(true), Some(true), _, _) => Some(Trace::CornerNE),
-                        (_, Some(true), Some(true), _) => Some(Trace::CornerSE),
-                        (_, _, Some(true), Some(true)) => Some(Trace::CornerSW),
-                        (Some(true), _, _, Some(true)) => Some(Trace::CornerNW),
-
-                        (Some(true), _, Some(true), _) => Some(Trace::Vertical),
-                        (_, Some(false), _, Some(false)) => Some(Trace::Vertical),
-
-                        (_, Some(true), _, Some(true)) => Some(Trace::Horizontal),
-                        (Some(false), _, Some(false), _) => Some(Trace::Horizontal),
-
-                        _ => None,
-                    };
-
-                    if let Some(new) = new {
-                        mods.push((p, new));
-                    }
-                }
+            if next == start {
+                return Walk::Closed(cells);
             }
 
-            for (pos, item) in mods.iter() {
-                self.0.set(*pos, *item).unwrap();
-            }
+            let Node::Trace(t) = self.node(next) else {
+                return match self.node(next) {
+                    Node::Damage => Walk::Open,
+                    _ => Walk::Broken,
+                };
+            };
 
-            if mods.is_empty() {
-                break;
-            }
+            let back = dir.oposite();
+            let [d1, d2] = t.connections();
+            dir = match (d1 == back, d2 == back) {
+                (true, _) => d2,
+                (_, true) => d1,
+                _ => return Walk::Broken,
+            };
+
+            visited.insert(next);
+            cells += 1;
+            curr = next;
         }
     }
 
-    fn fill(&mut self) {
-        println!("{}", self.0);
-        self.fix();
-        println!("{}", self.0);
+    fn loops_ok(&self) -> bool {
+        let mut visited = HashSet::new();
+
+        for (pos, node) in self.grid.iter() {
+            let Node::Trace(t) = *node else { continue };
+            if !visited.insert(pos) {
+                continue;
+            }
+
+            let [d1, d2] = t.connections();
+            match self.walk(pos, d1, &mut visited) {
+                Walk::Broken => return false,
+                Walk::Closed(cells) if cells != self.unobstructed => return false,
+                Walk::Closed(_) => (),
+                Walk::Open => {
+                    if let Walk::Broken = self.walk(pos, d2, &mut visited) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        true
+    }
+
+    fn fix(&self) -> Option<Self> {
+        let mut pcb = self.clone();
+
+        let damaged: Vec<Position> = pcb
+            .grid
+            .iter()
+            .filter(|(_, n)| **n == Node::Damage)
+            .map(|(p, _)| p)
+            .collect();
+
+        loop {
+            let mut changed = false;
+
+            for pos in damaged.iter() {
+                if pcb.node(*pos) != Node::Damage {
+                    continue;
+                }
+
+                let allowed = pcb.allowed(*pos);
+
+                if allowed.is_empty() {
+                    return None;
+                } else if allowed.len() == 1 {
+                    pcb.grid.set(*pos, Node::Trace(allowed[0])).unwrap();
+                    changed = true;
+                }
+            }
+
+            if !changed {
+                break;
+            }
+        }
+
+        pcb.loops_ok().then_some(pcb)
+    }
+
+    fn guess(&self) -> Option<Self> {
+        let Some((pos, _)) = self.grid.find(&Node::Damage) else {
+            return Some(self.clone());
+        };
+
+        for trace in self.allowed(pos) {
+            let mut pcb = self.clone();
+            pcb.grid.set(pos, Node::Trace(trace)).unwrap();
+
+            let Some(pcb) = pcb.fix() else { continue };
+
+            if let Some(pcb) = pcb.guess() {
+                return Some(pcb);
+            }
+        }
+
+        None
+    }
+
+    fn fill(&self) -> Result<Self> {
+        let pcb = self.fix().ok_or(AoCError::BadInput)?;
+
+        pcb.guess().ok_or(AoCError::BadInput)
     }
 }
 
@@ -225,23 +321,22 @@ impl AoCProblem for Problem {
     const DAY: u8 = 9;
 
     fn parse(input: &str) -> Result<Self> {
+        let grid: Vec2d<Node> = input.parse()?;
+        let unobstructed = grid.iter().filter(|(_, t)| **t != Node::Obstruct).count();
+
         Ok(Problem {
-            pcb: Pcb(input.parse()?),
+            pcb: Pcb { grid, unobstructed },
         })
     }
 
     fn part1(&self) -> Result<Self::Solution1> {
-        let mut pcb = self.pcb.clone();
-
-        pcb.fix();
+        let pcb = self.pcb.fix().ok_or(AoCError::BadInput)?;
 
         Ok(pcb.print_time())
     }
 
     fn part2(&self) -> Result<Self::Solution2> {
-        let mut pcb = self.pcb.clone();
-
-        pcb.fill();
+        let pcb = self.pcb.fill()?;
 
         Ok(pcb.print_time())
     }
