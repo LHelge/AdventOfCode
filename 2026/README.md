@@ -9,3 +9,4 @@ For [AoC 2026](https://adventofcode.com/2026/) the number of problems has been r
 - [Day 6](src/bin/y26d06.rs) - [Obscured Airfield](https://adventofcode.com/2026/day/6)
 - [Day 7](src/bin/y26d07.rs) - [Lava Flows](https://adventofcode.com/2026/day/7)
 - [Day 8](src/bin/y26d08.rs) - [Word Pass](https://adventofcode.com/2026/day/8)
+- [Day 9](src/bin/y26d09.rs) - [Peaceful Parlor](https://adventofcode.com/2026/day/9)
