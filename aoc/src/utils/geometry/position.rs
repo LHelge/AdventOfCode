@@ -1,4 +1,4 @@
-use super::{Direction, Distance, Size};
+use super::{Distance, Size};
 use crate::AoCError;
 use std::{
     fmt::Display,
@@ -27,10 +27,11 @@ impl FromStr for Position {
     }
 }
 
-impl Add<Distance> for Position {
+impl<T: Into<Distance>> Add<T> for Position {
     type Output = Self;
 
-    fn add(self, distance: Distance) -> Self {
+    fn add(self, rhs: T) -> Self {
+        let distance = rhs.into();
         Self {
             x: self.x.wrapping_add_signed(distance.dx),
             y: self.y.wrapping_add_signed(distance.dy),
@@ -38,18 +39,11 @@ impl Add<Distance> for Position {
     }
 }
 
-impl Add<Direction> for Position {
+impl<T: Into<Distance>> Sub<T> for Position {
     type Output = Self;
 
-    fn add(self, rhs: Direction) -> Self::Output {
-        self + Distance::from(rhs)
-    }
-}
-
-impl Sub<Distance> for Position {
-    type Output = Self;
-
-    fn sub(self, distance: Distance) -> Self {
+    fn sub(self, rhs: T) -> Self {
+        let distance = rhs.into();
         Self {
             x: self.x.wrapping_add_signed(-distance.dx),
             y: self.y.wrapping_add_signed(-distance.dy),
@@ -65,14 +59,6 @@ impl Sub<Position> for Position {
             dx: self.x as isize - other.x as isize,
             dy: self.y as isize - other.y as isize,
         }
-    }
-}
-
-impl Sub<Direction> for Position {
-    type Output = Position;
-
-    fn sub(self, rhs: Direction) -> Self::Output {
-        self - Distance::from(rhs)
     }
 }
 

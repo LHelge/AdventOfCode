@@ -1,3 +1,5 @@
+use crate::utils::SimpleDirection;
+
 use super::Direction;
 use std::{
     fmt::Display,
@@ -57,6 +59,17 @@ impl From<Direction> for Distance {
             Direction::SouthWest => Self { dx: -1, dy: 1 },
             Direction::West => Self { dx: -1, dy: 0 },
             Direction::NorthWest => Self { dx: -1, dy: -1 },
+        }
+    }
+}
+
+impl From<SimpleDirection> for Distance {
+    fn from(direction: SimpleDirection) -> Self {
+        match direction {
+            SimpleDirection::North => Self { dx: 0, dy: -1 },
+            SimpleDirection::East => Self { dx: 1, dy: 0 },
+            SimpleDirection::South => Self { dx: 0, dy: 1 },
+            SimpleDirection::West => Self { dx: -1, dy: 0 },
         }
     }
 }
