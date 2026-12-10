@@ -10,6 +10,7 @@ doctest = false
 dotenvy = "0.15.7"
 nom = "8.0.0"
 num_enum = "0.7.6"
+pathfinding = "4.17.0"
 reqwest = { version = "0.13.5", features = [
     "blocking",
     "rustls",
