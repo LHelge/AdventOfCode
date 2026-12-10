@@ -3,7 +3,7 @@ use aoc::{
     utils::{Position, SimpleDirection as Instr, Vec2d},
     *,
 };
-use pathfinding::prelude::bfs;
+use pathfinding::prelude::*;
 use std::{fmt::Display, str::FromStr};
 use strum::IntoEnumIterator;
 
@@ -40,30 +40,49 @@ impl Display for Tile {
     }
 }
 
-struct Region(Vec2d<Tile>);
+struct Region {
+    grid: Vec2d<Tile>,
+    robots: Vec<Position>,
+    shelters: Vec<Position>,
+}
 
 impl FromStr for Region {
     type Err = AoCError;
 
     fn from_str(s: &str) -> std::prelude::v1::Result<Self, Self::Err> {
-        Ok(Self(s.parse()?))
+        let grid: Vec2d<Tile> = s.parse()?;
+
+        let robots = grid
+            .iter()
+            .filter_map(|(p, t)| match t {
+                Tile::Robot => Some(p),
+                _ => None,
+            })
+            .collect::<Vec<Position>>();
+
+        let shelters = grid
+            .iter()
+            .filter_map(|(p, t)| match t {
+                Tile::Shelter => Some(p),
+                _ => None,
+            })
+            .collect::<Vec<Position>>();
+
+        Ok(Self {
+            grid,
+            robots,
+            shelters,
+        })
     }
 }
 
 impl Display for Region {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.0)
+        write!(f, "{}", self.grid)
     }
 }
 
 impl Region {
-    fn robots(&self) -> Vec<Position> {
-        self.0
-            .iter()
-            .filter_map(|(p, t)| if *t == Tile::Robot { Some(p) } else { None })
-            .collect()
-    }
-
     fn find_path(&self, robot: Position) -> Option<Vec<Position>> {
         bfs(
             &robot,
@@ -71,22 +90,57 @@ impl Region {
                 Instr::iter()
                     .filter_map(|inst| {
                         let p = *p + inst;
-                        match self.0.get(p) {
+                        match self.grid.get(p) {
                             Some(Tile::Path) | Some(Tile::Shelter) => Some(p),
                             _ => None,
                         }
                     })
                     .collect::<Vec<Position>>()
             },
-            |p| self.0.get(*p).is_some_and(|t| *t == Tile::Shelter),
+            |p| self.grid.get(*p).is_some_and(|t| *t == Tile::Shelter),
         )
     }
 
+    fn find_common_path(&self) -> Option<usize> {
+        let result = astar(
+            &self.robots,
+            |r| {
+                Instr::iter()
+                    .filter_map(|instr| {
+                        let mut new = r.iter().map(|p| *p + instr).collect::<Vec<Position>>();
+
+                        for i in 0..new.len() {
+                            if self.grid.get(new[i]).is_some_and(|t| *t == Tile::Crystal) {
+                                new[i] = r[i];
+                            }
+                        }
+
+                        if &new == r { None } else { Some((new, 1)) }
+                    })
+                    .collect::<Vec<(Vec<Position>, usize)>>()
+            },
+            |h| {
+                h.iter()
+                    .zip(&self.shelters)
+                    .map(|(r, s)| (*r - *s).manhattan())
+                    .max()
+                    .unwrap_or(0)
+            },
+            |g| g == &self.shelters,
+        );
+
+        result.map(|(_, c)| c)
+    }
+
     fn total(&self) -> usize {
-        self.robots()
+        self.robots
             .iter()
             .map(|robot| self.find_path(*robot).unwrap().len() - 1)
             .sum()
+    }
+
+    fn total_common(&self) -> usize {
+        self.find_common_path().unwrap()
     }
 }
 
@@ -96,7 +150,7 @@ struct Problem {
 
 impl AoCProblem for Problem {
     type Solution1 = usize;
-    type Solution2 = u64;
+    type Solution2 = usize;
 
     const YEAR: u16 = 2026;
     const DAY: u8 = 10;
@@ -112,7 +166,11 @@ impl AoCProblem for Problem {
     }
 
     fn part2(&self) -> Result<Self::Solution2> {
-        Err(AoCError::Unsolved)
+        Ok(self
+            .regions
+            .iter()
+            .map(|region| region.total_common())
+            .product())
     }
 }
 
@@ -136,6 +194,7 @@ mod tests {
 
         let problem = Problem::parse(input)?;
         assert_eq!(problem.part1()?, 28);
+        assert_eq!(problem.part2()?, 21);
 
         Ok(())
     }
@@ -170,6 +229,7 @@ mod tests {
 
         let problem = Problem::parse(input)?;
         assert_eq!(problem.part1()?, 48384);
+        assert_eq!(problem.part2()?, 21 * 16 * 34);
 
         Ok(())
     }
