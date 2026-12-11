@@ -11,3 +11,4 @@ For [AoC 2026](https://adventofcode.com/2026/) the number of problems has been r
 - [Day 8](src/bin/y26d08.rs) - [Word Pass](https://adventofcode.com/2026/day/8)
 - [Day 9](src/bin/y26d09.rs) - [Peaceful Parlor](https://adventofcode.com/2026/day/9)
 - [Day 10](src/bin/y26d10.rs) - [Icy Expanse](https://adventofcode.com/2026/day/10)
+- [Day 11](src/bin/y26d11.rs) - [Sprawling Warehouse](https://adventofcode.com/2026/day/11)
