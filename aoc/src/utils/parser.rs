@@ -1,4 +1,4 @@
-use crate::error::*;
+use crate::{error::*, utils::Vec2d};
 use std::str::FromStr;
 
 pub trait Parser {
@@ -19,6 +19,9 @@ pub trait Parser {
     where
         T: TryFrom<char>,
         T::Error: Into<AoCError>;
+
+    fn parse_char_grid(&self) -> Result<Vec2d<char>>;
+    fn parse_bool_grid(&self, true_char: char, false_char: char) -> Result<Vec2d<bool>>;
 }
 
 impl Parser for str {
@@ -60,6 +63,29 @@ impl Parser for str {
         self.chars()
             .map(|c| c.try_into().map_err(Into::into))
             .collect()
+    }
+
+    fn parse_char_grid(&self) -> Result<Vec2d<char>> {
+        let data = self.lines().map(|line| line.chars().collect()).collect();
+
+        Ok(Vec2d::new(data)?)
+    }
+
+    fn parse_bool_grid(&self, true_char: char, false_char: char) -> Result<Vec2d<bool>> {
+        let data = self
+            .lines()
+            .map(|line| {
+                line.chars()
+                    .map(|c| match c {
+                        c if c == true_char => Ok(true),
+                        c if c == false_char => Ok(false),
+                        c => Err(AoCError::UnexpectedCharacter(c)),
+                    })
+                    .collect::<Result<Vec<_>>>()
+            })
+            .collect::<Result<Vec<_>>>()?;
+
+        Ok(Vec2d::new(data)?)
     }
 }
 
