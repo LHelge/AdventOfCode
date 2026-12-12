@@ -158,6 +158,17 @@ impl<T> Vec2d<T> {
         self.data[dst.y][dst.x] = tmp;
         Ok(())
     }
+
+    pub fn map<U>(&self, mut f: impl FnMut(&T) -> U) -> Vec2d<U> {
+        Vec2d {
+            data: self
+                .data
+                .iter()
+                .map(|row| row.iter().map(&mut f).collect())
+                .collect(),
+            size: self.size,
+        }
+    }
 }
 
 impl<T> FromStr for Vec2d<T>
@@ -403,6 +414,22 @@ mod tests {
         assert_eq!(vec2d.get(Position::new(0, 1)), Some(&3));
         assert_eq!(vec2d.get(Position::new(1, 0)), Some(&2));
         assert_eq!(vec2d.get(Position::new(1, 1)), Some(&4));
+    }
+
+    #[test]
+    fn test_map() {
+        let data = vec![vec![1, 2, 3], vec![4, 5, 6]];
+
+        let vec2d = Vec2d::new(data).unwrap();
+        let mapped: Vec2d<String> = vec2d.map(|x| (x * 2).to_string());
+
+        assert_eq!(mapped.width(), 3);
+        assert_eq!(mapped.height(), 2);
+
+        assert_eq!(mapped.get(Position::new(0, 0)), Some(&"2".to_string()));
+        assert_eq!(mapped.get(Position::new(2, 0)), Some(&"6".to_string()));
+        assert_eq!(mapped.get(Position::new(0, 1)), Some(&"8".to_string()));
+        assert_eq!(mapped.get(Position::new(2, 1)), Some(&"12".to_string()));
     }
 
     #[test]

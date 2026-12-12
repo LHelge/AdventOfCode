@@ -129,4 +129,72 @@ impl<T: Actions> Search for T {
     }
 }
 
+/// A wrapper around Search to allow arbitrary start/goal
+pub trait Graph: Sized {
+    type State: Eq + Hash + Clone;
+
+    fn successors(&self, state: &Self::State) -> impl IntoIterator<Item = Self::State>;
+
+    fn step_cost(&self, _from: &Self::State, _to: &Self::State) -> usize {
+        1
+    }
+
+    fn route(&self, start: Self::State, goal: Self::State) -> Route<'_, Self> {
+        Route {
+            graph: self,
+            start,
+            goal,
+        }
+    }
+
+    fn bfs(&self, start: Self::State, goal: Self::State) -> Option<Vec<Self::State>> {
+        Search::bfs(&self.route(start, goal))
+    }
+
+    fn dijkstra(&self, start: Self::State, goal: Self::State) -> Option<(Vec<Self::State>, usize)> {
+        Search::dijkstra(&self.route(start, goal))
+    }
+}
+
+/// Adds a lower bound on the cost between two states, which enables A*.
+pub trait GraphHeuristic: Graph {
+    fn heuristic(&self, state: &Self::State, goal: &Self::State) -> usize;
+
+    fn astar(&self, start: Self::State, goal: Self::State) -> Option<(Vec<Self::State>, usize)> {
+        Heuristic::astar(&self.route(start, goal))
+    }
+}
+
+pub struct Route<'a, G: Graph> {
+    graph: &'a G,
+    start: G::State,
+    goal: G::State,
+}
+
+impl<G: Graph> Search for Route<'_, G> {
+    type State = G::State;
+
+    fn start(&self) -> Self::State {
+        self.start.clone()
+    }
+
+    fn successors(&self, state: &Self::State) -> impl IntoIterator<Item = Self::State> {
+        self.graph.successors(state)
+    }
+
+    fn success(&self, state: &Self::State) -> bool {
+        *state == self.goal
+    }
+
+    fn step_cost(&self, from: &Self::State, to: &Self::State) -> usize {
+        self.graph.step_cost(from, to)
+    }
+}
+
+impl<G: GraphHeuristic> Heuristic for Route<'_, G> {
+    fn heuristic(&self, state: &Self::State) -> usize {
+        self.graph.heuristic(state, &self.goal)
+    }
+}
+
 // TODO: Add some tests and examples
