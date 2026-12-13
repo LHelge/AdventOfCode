@@ -1,5 +1,85 @@
 use aoc::{problem::*, utils::Parser, *};
-use std::{fmt::Display, str::FromStr};
+use std::{cmp::Ordering, fmt::Display, ops::Range, str::FromStr};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct IdRange(Range<i64>);
+
+impl Ord for IdRange {
+    fn cmp(&self, other: &Self) -> Ordering {
+        (self.0.start, self.0.end).cmp(&(other.0.start, other.0.end))
+    }
+}
+
+impl PartialOrd for IdRange {
+    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl IdRange {
+    fn init(init: i64) -> Self {
+        Self(init..(init + 1))
+    }
+
+    // Execute the instruction in reverse when moving backwards through the program
+    fn undo(&self, instr: Instruction) -> (Self, Self) {
+        let skipped = self.clip(instr.cond, false);
+        let fired = self.undo_op(instr.op).clip(instr.cond, true);
+
+        (skipped, fired)
+    }
+
+    // The inverse of the operation
+    fn undo_op(&self, op: Operation) -> Self {
+        let Range { start, end } = self.0;
+
+        Self(match op {
+            Operation::Add(c) => (start - c)..(end - c),
+            Operation::SubConst(c) => (start + c)..(end + c),
+            Operation::SubAcc(c) => (c - end + 1)..(c - start + 1),
+        })
+    }
+
+    fn clip(&self, cond: Option<Condition>, holds: bool) -> Self {
+        let Range { start, end } = self.0;
+
+        Self(match (cond, holds) {
+            (None, true) => start..end,
+            (None, false) => 0..0,
+            (Some(Condition::LessThan(c)), true) => start..end.min(c),
+            (Some(Condition::LessThan(c)), false) => start.max(c)..end,
+            (Some(Condition::GreaterThan(c)), true) => start.max(c + 1)..end,
+            (Some(Condition::GreaterThan(c)), false) => start..end.min(c + 1),
+        })
+    }
+
+    fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    fn len(&self) -> usize {
+        self.0.end.saturating_sub(self.0.start).max(0) as usize
+    }
+}
+
+trait Merge {
+    fn merge(&mut self);
+}
+
+impl Merge for Vec<IdRange> {
+    fn merge(&mut self) {
+        self.retain(|r| !r.is_empty());
+        self.sort();
+        self.dedup_by(|cur, prev| {
+            if cur.0.start <= prev.0.end {
+                prev.0.end = prev.0.end.max(cur.0.end);
+                true
+            } else {
+                false
+            }
+        });
+    }
+}
 
 #[derive(Debug, Clone, Copy)]
 enum Condition {
@@ -125,17 +205,13 @@ struct Problem {
 
 impl AoCProblem for Problem {
     type Solution1 = i64;
-    type Solution2 = u64;
+    type Solution2 = usize;
 
     const YEAR: u16 = 2026;
     const DAY: u8 = 11;
 
     fn parse(input: &str) -> Result<Self> {
         let instructions = input.parse_lines()?;
-
-        for i in instructions.iter() {
-            println!("{i}");
-        }
 
         Ok(Problem { instructions })
     }
@@ -151,7 +227,22 @@ impl AoCProblem for Problem {
     }
 
     fn part2(&self) -> Result<Self::Solution2> {
-        Err(AoCError::Unsolved)
+        let mut ranges = vec![IdRange::init(2026)];
+
+        for instr in self.instructions.iter().rev() {
+            let mut new_ranges = vec![];
+            while let Some(r) = ranges.pop() {
+                let (r1, r2) = r.undo(*instr);
+                new_ranges.push(r1);
+                new_ranges.push(r2);
+            }
+
+            new_ranges.merge();
+
+            ranges = new_ranges;
+        }
+
+        Ok(ranges.iter().map(|r| r.len()).sum())
     }
 }
 
@@ -162,6 +253,20 @@ fn main() -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn merge_ranges() {
+        let mut ranges = vec![
+            IdRange(40..50),
+            IdRange(10..20),
+            IdRange(7..7),
+            IdRange(20..35),
+            IdRange(36..40),
+        ];
+        ranges.merge();
+
+        assert_eq!(ranges, vec![IdRange(10..35), IdRange(36..50)]);
+    }
 
     #[test]
     fn examples() -> Result<()> {
